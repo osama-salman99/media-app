@@ -382,6 +382,8 @@ header {
 
 .head .name { font-size: 17px; font-weight: 800; letter-spacing: -.025em; }
 
+.acts { display: flex; align-items: center; gap: 9px; }
+
 .gbtn {
   border: 1px solid transparent; border-radius: 9px;
   padding: 4px 9px; background: none; cursor: pointer;
@@ -616,7 +618,7 @@ footer {
      batch first (name and size together), then the things you can do to it. */
   .head .name { flex: 1 1 auto; }
   .count { order: 1; }
-  .gbtn { order: 2; }
+  .acts { order: 2; flex-basis: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
