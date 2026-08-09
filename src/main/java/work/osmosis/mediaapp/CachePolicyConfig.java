@@ -21,13 +21,16 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * <p>Spring Security stamps {@code Cache-Control: no-store} on every response, which is right for
  * an API but wrong for a page: a document marked {@code no-store} is barred from the browser's
  * back/forward cache, so switching away from the tab and back re-runs the whole page — the library
- * blanks to "Loading…" and every thumbnail is fetched again. Marking the page and its two assets
- * {@code no-cache} instead keeps the freshness guarantee (the browser still asks the server before
- * reusing anything) while allowing the tab to be restored as it was left.
+ * blanks to "Loading…" and every thumbnail is fetched again. Marking the document {@code no-cache}
+ * instead keeps the freshness guarantee (the browser still asks the server before reusing it) while
+ * allowing the tab to be restored as it was left.
  *
- * <p>Only the page and its assets are relaxed. Everything else — the API, the media files, logout —
- * keeps the {@code no-store} default, because a restored tab must not show a listing or a
- * photograph that has since been deleted.
+ * <p>Only the document is relaxed, and deliberately not the stylesheet or the script: eligibility
+ * for that cache is decided by the document's own headers, and anything storable with a static file
+ * extension picks up Cloudflare's four-hour browser cache on the way out — which is how a phone
+ * ends up running yesterday's script against today's page. Everything else — the API, the media
+ * files, logout — keeps the {@code no-store} default, because a restored tab must not show a
+ * listing or a photograph that has since been deleted.
  *
  * <p>The filter sits <em>outside</em> Spring Security so that its header is already on the response
  * when Security comes to write its own, and it holds the header against later writes: Security's
@@ -37,9 +40,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Configuration
 class CachePolicyConfig {
 
-    /** The page and the files it loads: no user data, and every one of them is revalidated. */
-    private static final Set<String> RESTORABLE =
-            Set.of("/", "/media.css", "/media.js", "/favicon.svg", "/apple-touch-icon.png");
+    /** The document, and nothing else. */
+    private static final Set<String> RESTORABLE = Set.of("/");
 
     /** Headers that decide storability, and which nothing downstream may change on these paths. */
     private static final Set<String> PINNED = Set.of("cache-control", "pragma", "expires");
