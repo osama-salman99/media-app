@@ -37,7 +37,9 @@
 
     <div class="panel-body">
       <div class="field">
-        <label class="fld" for="label">Batch label</label>
+        <!-- "Batch", not "batch label" — files have names and batches have names, and calling
+             one of the two a "label" only raises the question of how they differ. -->
+        <label class="fld" for="label">Batch name</label>
         <input id="label" list="labels" autocomplete="off" autocapitalize="sentences"
                placeholder="e.g. garden shed, summer picnic 2, scans">
         <datalist id="labels"></datalist>
@@ -79,10 +81,10 @@
     <div class="panel-head">
       <h2>Library</h2>
       <div class="tools">
-        <input id="search" type="search" placeholder="Filter by name or label" autocomplete="off">
+        <input id="search" type="search" placeholder="Filter by file or batch" autocomplete="off">
         <select id="sort" aria-label="Sort batches">
           <option value="recent">Newest first</option>
-          <option value="name">By label</option>
+          <option value="name">By batch name</option>
           <option value="size">Largest first</option>
         </select>
       </div>
