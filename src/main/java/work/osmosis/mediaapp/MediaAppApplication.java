@@ -10,7 +10,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * split out here because it is somewhere to keep files that messaging
  * apps would otherwise destroy.
  *
- * <p>Every path is behind the shared SSO wall, which arrives via crawler-core's auto-configuration
+ * <p>Every path is behind the shared SSO wall, which arrives via auth-core's auto-configuration
  * (default-deny; see {@code application.yml}). This app never checks a password itself.
  */
 @SpringBootApplication

@@ -32,12 +32,12 @@ spring:
       # create this directory; MediaController does, at startup, so a failure is a boot failure.
       location: ${user.dir}/upload-tmp
 
-# Every path is behind the shared SSO wall — this holds someone's photographs. crawler-core's chain
+# Every path is behind the shared SSO wall — this holds someone's photographs. auth-core's chain
 # is default-DENY, so an empty public-paths is the whole story: only its own baseline (/error,
-# /actuator/**, the favicons) stays open. Uploads are a multipart POST from our own page carrying
-# the SSO cookie, with no CSRF token in play, so /api/** keeps the csrf-ignore treatment.
-crawler:
-  security:
+# /actuator/**, /version, the favicons) stays open. Uploads are a multipart POST from our own page
+# carrying the SSO cookie, with no CSRF token in play, so /api/** keeps the csrf-ignore treatment.
+osmosis:
+  auth:
     public-paths:
     csrf-ignore-patterns: /api/**
 

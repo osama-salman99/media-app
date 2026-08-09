@@ -15,14 +15,14 @@ jobs:
       - uses: actions/checkout@v4
 
       # The libraries are fetched over https. While one is still private, a deploy key for it
-      # (secret <NAME>_DEPLOY_KEY, e.g. CRAWLER_CORE_DEPLOY_KEY) fetches it over ssh instead.
+      # (secret <NAME>_DEPLOY_KEY, e.g. AUTH_CORE_DEPLOY_KEY) fetches it over ssh instead.
       - name: Fetch submodules
         env:
-          CRAWLER_CORE_DEPLOY_KEY: ${{ secrets.CRAWLER_CORE_DEPLOY_KEY }}
+          AUTH_CORE_DEPLOY_KEY: ${{ secrets.AUTH_CORE_DEPLOY_KEY }}
         run: |
           git submodule init
           keys=$(mktemp -d)
-          for lib in crawler-core; do
+          for lib in auth-core; do
             var=$(echo "$lib" | tr 'a-z-' 'A-Z_')_DEPLOY_KEY
             key=${!var}
             if [ -n "$key" ]; then

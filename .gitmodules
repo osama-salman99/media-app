@@ -1,3 +1,3 @@
-[submodule "crawler-core"]
-	path = crawler-core
-	url = git@github.com:osama-salman99/crawler-core
+[submodule "auth-core"]
+	path = auth-core
+	url = git@github.com:osama-salman99/auth-core

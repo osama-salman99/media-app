@@ -9,9 +9,10 @@ than a sub-page of another app.
 
 ## Behaviour worth knowing
 
-- **Everything is behind the osmosis SSO wall.** `crawler.security.public-paths` is empty, so
-  crawler-core's default-DENY chain walls every route; only its fleet-wide exemptions
-  (`/version`, `/actuator/**`, the icons) answer unauthenticated.
+- **Everything is behind the osmosis SSO wall.** `osmosis.auth.public-paths` is empty, so
+  auth-core's default-DENY chain walls every route; only its fleet-wide exemptions
+  (`/version`, `/actuator/**`, the icons) answer unauthenticated. The wall comes from
+  **auth-core** alone — media-app is not a crawler and no longer vendors crawler-core.
 - **Uploads are explicit.** Files are staged in a removable queue and only sent when the
   **Upload** button is pressed. A failed upload keeps the queue so it can be retried.
 - **Nothing is ever overwritten.** A colliding filename gets a ` (2)` suffix; re-using a batch
@@ -39,7 +40,7 @@ than a sub-page of another app.
 ## Build
 
 ```bash
-git submodule update --init --recursive   # crawler-core
+git submodule update --init --recursive   # auth-core
 ./gradlew clean build --parallel
 ```
 

@@ -41,7 +41,7 @@ import org.springframework.web.multipart.MultipartFile;
  * garden shed", "Batch A originals"). A label is slugged to a directory name, so uploading twice
  * under the same label merges into one group rather than creating a second one.
  *
- * <p>Every path here is walled by crawler-core's default-deny SSO chain; nothing is reachable
+ * <p>Every path here is walled by auth-core's default-deny SSO chain; nothing is reachable
  * without the shared cookie.
  */
 @RestController

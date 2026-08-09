@@ -1,5 +1,7 @@
 rootProject.name = 'media-app'
 
-// crawler-core carries the shared SSO wall (SsoCookieAuthFilter + SecurityConfig) used by the
-// whole fleet. Vendored as a git submodule so this repo builds standalone in CI.
-include ':crawler-core'
+// auth-core carries the shared SSO wall (SsoCookieAuthFilter + SsoSecurityConfig) used by the
+// whole fleet. Vendored as a git submodule so this repo builds standalone in CI. This used to be
+// crawler-core, which meant dragging in the whole crawler toolkit for a login — media-app is not
+// a crawler and imported none of it.
+include ':auth-core'
