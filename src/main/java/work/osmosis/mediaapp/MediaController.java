@@ -55,8 +55,13 @@ public class MediaController {
     /** Holds the label as typed, so the display name survives slugging. */
     private static final String LABEL_FILE = ".label";
 
+    /** Where thumbnails live: derived data, hidden from the listing, safe to delete at any time. */
+    private static final String THUMB_DIR = ".thumbs";
+
     /** Sits in the service's working directory, so it survives a redeploy (only the jar is swapped). */
     private final Path dir;
+
+    private final Thumbnails thumbs;
 
     public MediaController(
             @Value("${app.media.dir:./media}") String dir,
@@ -71,6 +76,7 @@ public class MediaController {
             Files.createDirectories(spool);
             log.info("multipart spool at {}", spool);
         }
+        this.thumbs = new Thumbnails(this.dir.resolve(THUMB_DIR));
         log.info("media library at {}", this.dir);
     }
 
@@ -143,6 +149,9 @@ public class MediaController {
         if (!merged || !Files.exists(to.resolve(LABEL_FILE))) {
             Files.writeString(to.resolve(LABEL_FILE), display, StandardCharsets.UTF_8);
         }
+        // The batch's files have moved under a new slug, so their thumbnails are filed under the
+        // old one. Drop them rather than move them: regenerating is cheap and cannot go wrong.
+        if (!to.equals(from)) thumbs.forget(slug, null);
         return ResponseEntity.ok(Map.of("slug", target, "label", readLabel(to, target)));
     }
 
@@ -171,6 +180,7 @@ public class MediaController {
         } catch (IOException e) {
             log.warn("group {} not empty after delete: {}", slug, e.toString());
         }
+        thumbs.forget(slug, null);
         log.info("deleted group {} ({} files)", slug, n);
         return ResponseEntity.ok(Map.of("deleted", n));
     }
@@ -188,7 +198,8 @@ public class MediaController {
         List<Map<String, Object>> groups = new ArrayList<>();
         try (var s = Files.list(dir)) {
             for (Path p : s.sorted().toList()) {
-                if (Files.isDirectory(p)) {
+                // .thumbs holds derived data, not someone's files.
+                if (Files.isDirectory(p) && !p.getFileName().toString().startsWith(".")) {
                     Map<String, Object> g = describe(p, p.getFileName().toString());
                     if (g != null) groups.add(g);
                 }
@@ -290,6 +301,33 @@ public class MediaController {
         return res.body(new FileSystemResource(p));
     }
 
+    /**
+     * A small stand-in for a file, for the library grid.
+     *
+     * <p>The grid used to point straight at the originals, so opening the page downloaded every
+     * photograph in the library at full size to paint them at 158 points wide. Clicking still opens
+     * the original — that is the only place a full-size file is fetched now.
+     *
+     * <p>Anything the server cannot decode (HEIC, WebP, AVIF, video) is handed back whole, so a
+     * format Java does not read but the browser does still shows a picture rather than a gap.
+     */
+    @GetMapping({"/api/thumb/{slug}/{name}", "/api/thumb/{name}"})
+    public ResponseEntity<Resource> thumb(
+            @PathVariable(required = false) String slug, @PathVariable String name)
+            throws IOException {
+        Path p = resolveInsideDir(slug, name);
+        if (p == null || !Files.isRegularFile(p)) return ResponseEntity.notFound().build();
+        Path t = thumbs.of(p, slug == null ? "" : slug, name);
+        if (t == null) {
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_TYPE, probe(p))
+                    .body(new FileSystemResource(p));
+        }
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.IMAGE_JPEG_VALUE)
+                .body(new FileSystemResource(t));
+    }
+
     @DeleteMapping({"/api/media/{slug}/{name}", "/api/media/{name}"})
     public ResponseEntity<Void> delete(
             @PathVariable(required = false) String slug, @PathVariable String name)
@@ -297,6 +335,7 @@ public class MediaController {
         Path p = resolveInsideDir(slug, name);
         if (p == null || !Files.isRegularFile(p)) return ResponseEntity.notFound().build();
         Files.delete(p);
+        thumbs.forget(slug == null ? "" : slug, name);
         log.info("deleted {}", dir.relativize(p));
         return ResponseEntity.noContent().build();
     }
