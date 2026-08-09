@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- One hue per app across the fleet; media owns violet (health owns aqua, the crawlers blue). -->
+  <rect width="64" height="64" rx="14" fill="#12161c"/>
+  <g fill="none" stroke="#a78bfa" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="11" y="16" width="42" height="32" rx="6"/>
+    <path d="M15 43l11-12.5 8 8.2 7.2-7.4L49 43"/>
+  </g>
+  <circle cx="24.5" cy="26.5" r="3.6" fill="#a78bfa"/>
+</svg>

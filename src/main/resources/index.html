@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e12">
+<title>Media · osmosis</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/media.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="bar-in">
+    <a class="brand" href="/">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2.5" y="5.5" width="19" height="14" rx="2.6"/>
+        <path d="M4 17l4.6-5.2 3.3 3.4 3-3.1L20 17"/>
+        <circle cx="9" cy="9.6" r="1.5"/>
+      </svg>
+      <span>Media</span>
+    </a>
+    <div class="totals" id="totals"></div>
+    <a class="logout" href="/logout" title="Sign out of every osmosis service">Sign&nbsp;out</a>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ── Upload ─────────────────────────────────────────────────────────── -->
+  <section class="panel" id="uploader">
+    <div class="panel-head">
+      <h2>Add files</h2>
+      <p class="panel-note">Originals only — nothing here is resized or re-encoded.</p>
+    </div>
+
+    <div class="panel-body">
+      <div class="field">
+        <label class="fld" for="label">Batch label</label>
+        <input id="label" list="labels" autocomplete="off" autocapitalize="sentences"
+               placeholder="e.g. garden shed, summer picnic 2, scans">
+        <datalist id="labels"></datalist>
+        <p id="hint" class="hint"></p>
+      </div>
+
+      <button id="drop" type="button">
+        <svg class="drop-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 16V4M12 4L7.5 8.5M12 4l4.5 4.5"/>
+          <path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/>
+        </svg>
+        <span class="big">Choose files</span>
+        <span class="small">photos, video, PDFs — or drag them here</span>
+      </button>
+      <input id="file" type="file" multiple
+             accept="image/*,video/*,.heic,.heif,.mov,.mp4,.pdf">
+
+      <!-- Staged queue: chosen files wait here until Upload is pressed. Picking files is
+           reversible; uploading them is not, and a phone's photo picker makes it very easy to
+           tap one extra. -->
+      <div class="stage" id="stage" hidden>
+        <div class="stage-head">
+          <span class="stage-count" id="stageCount"></span>
+          <button type="button" class="link" id="clear">Clear all</button>
+        </div>
+        <ul class="stage-list" id="stageList"></ul>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn primary" id="upload" disabled>Upload</button>
+        <span id="status" class="status"></span>
+      </div>
+      <div id="bar" class="bar-progress"><div></div></div>
+    </div>
+  </section>
+
+  <!-- ── Library ────────────────────────────────────────────────────────── -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Library</h2>
+      <div class="tools">
+        <input id="search" type="search" placeholder="Filter by name or label" autocomplete="off">
+        <select id="sort" aria-label="Sort batches">
+          <option value="recent">Newest first</option>
+          <option value="name">By label</option>
+          <option value="size">Largest first</option>
+        </select>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div id="list"><p class="empty">Loading…</p></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Full-screen viewer. Beats opening each file in a new tab: arrow keys walk the batch, and the
+     file stays in context with its name, size and controls. -->
+<div class="viewer" id="viewer" hidden>
+  <div class="viewer-bar">
+    <span class="viewer-name" id="viewerName"></span>
+    <span class="viewer-pos" id="viewerPos"></span>
+    <a class="viewer-btn" id="viewerDl" download>Download</a>
+    <button type="button" class="viewer-btn" id="viewerClose" aria-label="Close viewer">Close</button>
+  </div>
+  <button type="button" class="viewer-nav prev" id="viewerPrev" aria-label="Previous">‹</button>
+  <div class="viewer-stage" id="viewerStage"></div>
+  <button type="button" class="viewer-nav next" id="viewerNext" aria-label="Next">›</button>
+</div>
+
+<!-- Build-version badge: chip pinned bottom-left; violet if this tab is on the running build,
+     red if a newer one is live (stale cache). -->
+<div id="osmosis-ver" title="">@OSMOSIS_VERSION@</div>
+
+<script src="/media.js"></script>
+</body>
+</html>

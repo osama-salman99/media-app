@@ -1,0 +1,43 @@
+import org.apache.tools.ant.filters.ReplaceTokens
+
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.4.4'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'work.osmosis'
+version = '1.0.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation project(':crawler-core')
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+// Bake the build version into the page badge (index.html) and the /version resource
+// (from -PosmosisVersion=v<run> in CI; 'dev' for local builds), same convention as the
+// rest of the fleet — a badge that disagrees with /version means a stale browser cache.
+processResources {
+    def osmosisVersion = (project.findProperty('osmosisVersion') ?: 'dev').toString()
+    inputs.property('osmosisVersion', osmosisVersion)
+    filesMatching(['index.html', 'osmosis-version']) {
+        filter(ReplaceTokens, tokens: [OSMOSIS_VERSION: osmosisVersion])
+    }
+}

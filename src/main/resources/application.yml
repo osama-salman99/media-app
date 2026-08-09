@@ -1,0 +1,50 @@
+server:
+  port: 8240
+  # Sits behind Caddy on 127.0.0.1, same as every other service in the fleet.
+  address: 127.0.0.1
+
+management:
+  server:
+    # Actuator on its own 127.0.0.1-only port, never proxied by Caddy. The vps-health deployer polls
+    # http://localhost:8241/actuator/health to decide rollback; on the main port it would be walled
+    # by the SSO chain and a 302-to-login reads as healthy, which is how a broken deploy sticks.
+    port: 8241
+    address: 127.0.0.1
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+spring:
+  servlet:
+    multipart:
+      # Full-resolution phone photos AND video, so the 1 MB default is far too small — a minute of
+      # 4K off a phone is a few hundred MB. file-size-threshold 0 keeps Tomcat streaming every part
+      # straight to disk rather than buffering it in heap; this VPS is memory-tight and an upload
+      # must not compete with the JVM for it. The ceiling is about disk, not memory.
+      max-file-size: 2GB
+      max-request-size: 4GB
+      file-size-threshold: 0B
+      # Tomcat spools every part here before the controller sees it. The default is java.io.tmpdir
+      # = /tmp, which on this VPS is a TMPFS — the bytes would land in RAM and be charged to this
+      # service's cgroup, so a video upload would OOM-kill media-app instead of completing.
+      # ${user.dir} is the systemd WorkingDirectory (/opt/media-app), on real disk. Tomcat does not
+      # create this directory; MediaController does, at startup, so a failure is a boot failure.
+      location: ${user.dir}/upload-tmp
+
+# Every path is behind the shared SSO wall — this holds someone's photographs. crawler-core's chain
+# is default-DENY, so an empty public-paths is the whole story: only its own baseline (/error,
+# /actuator/**, the favicons) stays open. Uploads are a multipart POST from our own page carrying
+# the SSO cookie, with no CSRF token in play, so /api/** keeps the csrf-ignore treatment.
+crawler:
+  security:
+    public-paths:
+    csrf-ignore-patterns: /api/**
+
+app:
+  admin:
+    username: ${ADMIN_USERNAME:owner}
+  media:
+    # Relative to the service working directory (/opt/media-app), so uploads survive a redeploy —
+    # the deployer only swaps the jar.
+    dir: ${MEDIA_DIR:./media}

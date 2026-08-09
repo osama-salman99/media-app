@@ -1,0 +1,46 @@
+# media-app
+
+Private media library at **https://media.example.test** — upload photos, video, and documents
+from a phone, keep them as **originals** (nothing is resized or re-encoded), and browse them
+grouped into named batches.
+
+Extracted from home-app's `/photos` page in Aug 2026 so the library is its own service rather
+than a sub-page of another app.
+
+## Behaviour worth knowing
+
+- **Everything is behind the osmosis SSO wall.** `crawler.security.public-paths` is empty, so
+  crawler-core's default-DENY chain walls every route; only its fleet-wide exemptions
+  (`/version`, `/actuator/**`, the icons) answer unauthenticated.
+- **Uploads are explicit.** Files are staged in a removable queue and only sent when the
+  **Upload** button is pressed. A failed upload keeps the queue so it can be retried.
+- **Nothing is ever overwritten.** A colliding filename gets a ` (2)` suffix; re-using a batch
+  label merges into that batch rather than replacing it.
+- **Batch labels are slugged** into a directory name, with the display spelling kept in a
+  `.label` sidecar — so "Summer picnic 2" survives round-tripping.
+- **Range requests are honoured** (no `Content-Length` is set, so Spring emits 206 /
+  `Accept-Ranges`), which is what lets iOS Safari scrub a video instead of refusing to play it.
+
+## Layout
+
+```
+/opt/media-app/media/<batch-slug>/<file>   # the library on the VPS
+/opt/media-app/upload-tmp/                 # multipart spool — on disk, NOT /tmp (tmpfs is
+                                           # charged to the cgroup and OOM-kills the service)
+```
+
+## Ports
+
+| | |
+|---|---|
+| app | 8240 (127.0.0.1, Caddy reverse-proxies `media.example.test`) |
+| actuator | 8241 (127.0.0.1 only, never proxied — gives the deployer a real health signal) |
+
+## Build
+
+```bash
+git submodule update --init --recursive   # crawler-core
+./gradlew clean build --parallel
+```
+
+Push to `master` → GitHub Actions builds a release → the vps-health deployer installs it.

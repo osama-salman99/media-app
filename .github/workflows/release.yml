@@ -1,0 +1,68 @@
+name: Release
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The libraries are fetched over https. While one is still private, a deploy key for it
+      # (secret <NAME>_DEPLOY_KEY, e.g. CRAWLER_CORE_DEPLOY_KEY) fetches it over ssh instead.
+      - name: Fetch submodules
+        env:
+          CRAWLER_CORE_DEPLOY_KEY: ${{ secrets.CRAWLER_CORE_DEPLOY_KEY }}
+        run: |
+          git submodule init
+          keys=$(mktemp -d)
+          for lib in crawler-core; do
+            var=$(echo "$lib" | tr 'a-z-' 'A-Z_')_DEPLOY_KEY
+            key=${!var}
+            if [ -n "$key" ]; then
+              printf '%s\n' "$key" > "$keys/$lib"
+              chmod 600 "$keys/$lib"
+              git config "submodule.$lib.url" "git@github.com:$GITHUB_REPOSITORY_OWNER/$lib"
+              GIT_SSH_COMMAND="ssh -i $keys/$lib -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" \
+                git submodule update --recursive "$lib"
+            else
+              git submodule update --recursive "$lib"
+            fi
+          done
+          rm -rf "$keys"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build
+        run: |
+          chmod +x ./gradlew
+          ./gradlew clean build --parallel -PosmosisVersion=v${GITHUB_RUN_NUMBER}
+
+      - name: Resolve artifact and tag
+        id: art
+        run: |
+          JAR=$(ls build/libs/*.jar | grep -v -- '-plain.jar' | head -1)
+          echo "jar=$JAR" >> "$GITHUB_OUTPUT"
+          echo "tag=v${GITHUB_RUN_NUMBER}-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Publish the jar's SHA-256 as an "<asset>.sha256" companion so a deployer
+          # can check the file it installs.
+          sha256sum "${{ steps.art.outputs.jar }}" | awk '{print $1}' > "${{ steps.art.outputs.jar }}.sha256"
+          gh release create "${{ steps.art.outputs.tag }}" \
+            "${{ steps.art.outputs.jar }}" \
+            "${{ steps.art.outputs.jar }}.sha256" \
+            --title "${{ steps.art.outputs.tag }}" \
+            --generate-notes
