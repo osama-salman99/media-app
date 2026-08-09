@@ -3,48 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0e12">
-<title>Media · osmosis</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#120E1A">
+<title>Media — osmosis</title>
+
+<!-- Add to Home Screen: most uploads happen from a phone, straight after taking
+     the photos, so this should open like an app — no browser chrome, dark from
+     the first frame, matching status bar. -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Media">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;500;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/media.css">
 </head>
 <body>
 
-<header class="bar">
-  <div class="bar-in">
-    <a class="brand" href="/">
-      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="2.5" y="5.5" width="19" height="14" rx="2.6"/>
-        <path d="M4 17l4.6-5.2 3.3 3.4 3-3.1L20 17"/>
-        <circle cx="9" cy="9.6" r="1.5"/>
-      </svg>
-      <span>Media</span>
-    </a>
-    <div class="totals" id="totals"></div>
-    <a class="logout" href="/logout" title="Sign out of every osmosis service">Sign&nbsp;out</a>
-  </div>
-</header>
+<!-- The room's light. Same seven sources as the launcher, in media's own amber
+     and its two warm neighbours. -->
+<div class="field" id="field"></div>
 
-<main class="wrap">
+<div class="wrap">
 
-  <!-- ── Upload ─────────────────────────────────────────────────────────── -->
-  <section class="panel" id="uploader">
-    <div class="panel-head">
-      <h2>Add files</h2>
-      <p class="panel-note">Originals only — nothing here is resized or re-encoded.</p>
+  <header>
+    <div class="who">
+      <h1 class="mark">media</h1>
+      <p class="tag">Everything I keep, at full size.</p>
     </div>
+    <nav class="chips">
+      <a class="chip" href="https://example.test">osmosis</a>
+      <a class="chip" href="/logout" title="Sign out of every osmosis service">Sign&nbsp;out</a>
+    </nav>
+  </header>
 
-    <div class="panel-body">
-      <div class="field">
-        <!-- "Batch", not "batch label" — files have names and batches have names, and calling
-             one of the two a "label" only raises the question of how they differ. -->
-        <label class="fld" for="label">Batch name</label>
-        <input id="label" list="labels" autocomplete="off" autocapitalize="sentences"
-               placeholder="e.g. garden shed, summer picnic 2, scans">
-        <datalist id="labels"></datalist>
-        <p id="hint" class="hint"></p>
-      </div>
+  <div class="cols">
+
+    <!-- ── Add files ──────────────────────────────────────────────────────── -->
+    <section class="panel add" id="uploader">
+      <span class="label"><span class="pip"></span>Add files</span>
+      <p class="pnote">Originals only — nothing here is resized or re-encoded.</p>
+
+      <!-- "Batch name", not "label" — files have names and batches have names,
+           and calling one of the two a label only raises the question of how
+           the two differ. -->
+      <label class="cap" for="label">Batch name</label>
+      <input id="label" list="labels" autocomplete="off" autocapitalize="sentences"
+             placeholder="e.g. garden shed, scans">
+      <datalist id="labels"></datalist>
+      <p id="hint" class="hint"></p>
 
       <button id="drop" type="button">
         <svg class="drop-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -52,14 +64,14 @@
           <path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/>
         </svg>
         <span class="big">Choose files</span>
-        <span class="small">photos, video, PDFs — or drag them here</span>
+        <span class="small">Photos, video, PDFs — or drag them here</span>
       </button>
       <input id="file" type="file" multiple
              accept="image/*,video/*,.heic,.heif,.mov,.mp4,.pdf">
 
-      <!-- Staged queue: chosen files wait here until Upload is pressed. Picking files is
-           reversible; uploading them is not, and a phone's photo picker makes it very easy to
-           tap one extra. -->
+      <!-- Staged queue: chosen files wait here until Upload is pressed. Picking
+           files is reversible; uploading them is not, and a phone's photo picker
+           makes it very easy to tap one extra. -->
       <div class="stage" id="stage" hidden>
         <div class="stage-head">
           <span class="stage-count" id="stageCount"></span>
@@ -68,37 +80,46 @@
         <ul class="stage-list" id="stageList"></ul>
       </div>
 
-      <div class="actions">
-        <button type="button" class="btn primary" id="upload" disabled>Upload</button>
-        <span id="status" class="status"></span>
-      </div>
+      <button type="button" class="go" id="upload" disabled>Upload</button>
       <div id="bar" class="bar-progress"><div></div></div>
-    </div>
-  </section>
+      <p id="status" class="status"></p>
+    </section>
 
-  <!-- ── Library ────────────────────────────────────────────────────────── -->
-  <section class="panel">
-    <div class="panel-head">
-      <h2>Library</h2>
-      <div class="tools">
-        <input id="search" type="search" placeholder="Filter by file or batch" autocomplete="off">
-        <select id="sort" aria-label="Sort batches">
-          <option value="recent">Newest first</option>
-          <option value="name">By batch name</option>
-          <option value="size">Largest first</option>
-        </select>
+    <!-- ── Library ────────────────────────────────────────────────────────── -->
+    <section class="panel lib">
+      <div class="lib-head">
+        <span class="label"><span class="pip"></span>Library</span>
+        <div class="tools">
+          <input id="search" type="search" placeholder="Filter by name" autocomplete="off">
+          <select id="sort" aria-label="Sort batches">
+            <option value="recent">Newest first</option>
+            <option value="name">By batch name</option>
+            <option value="size">Largest first</option>
+          </select>
+        </div>
       </div>
-    </div>
-    <div class="panel-body">
       <div id="list"><p class="empty">Loading…</p></div>
-    </div>
-  </section>
+    </section>
 
-</main>
+  </div>
+</div>
 
-<!-- Full-screen viewer. Beats opening each file in a new tab: arrow keys walk the batch, and the
-     file stays in context with its name, size and controls. -->
+<footer>
+  <span id="totals"></span>
+  <span class="place">One VPS</span>
+</footer>
+
+<!-- Full-screen viewer. Beats opening each file in a new tab: arrow keys walk the
+     batch, and the file stays in context with its name, size and controls.
+
+     ── The signature ──
+     On the launcher every tile holds a coloured light, and the colour says which
+     service it is. A library has no fixed colour: the pictures are the colour.
+     So the photograph you are looking at is blown up, blurred and held behind
+     itself, and lights the room in its own colours while you look at it. Same
+     mechanic as the launcher, with the content supplying the hue. -->
 <div class="viewer" id="viewer" hidden>
+  <div class="viewer-glow" id="viewerGlow"></div>
   <div class="viewer-bar">
     <span class="viewer-name" id="viewerName"></span>
     <span class="viewer-pos" id="viewerPos"></span>
@@ -110,8 +131,9 @@
   <button type="button" class="viewer-nav next" id="viewerNext" aria-label="Next">›</button>
 </div>
 
-<!-- Build-version badge: chip pinned bottom-left; violet if this tab is on the running build,
-     red if a newer one is live (stale cache). -->
+<!-- Build-version badge: chip pinned bottom-left; green if this tab is on the
+     running build, red if a newer one is live (stale cache). This page is dark
+     whatever the operating system says, so the chip is too. -->
 <div id="osmosis-ver" title="">@OSMOSIS_VERSION@</div>
 
 <script src="/media.js"></script>

@@ -12,11 +12,11 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Serves the one page this app has.
  *
- * <p>It is read from the classpath root rather than {@code static/} so it can be returned
- * {@code no-store}: the page carries a baked-in build version, and a browser that caches the
- * document would show a badge for a build that is no longer running. The stylesheet and script are
- * ordinary static resources — they may be cached, and the badge is what catches it when they are
- * stale.
+ * <p>It is read from the classpath root rather than {@code static/} so its caching can be set
+ * deliberately. The page carries a baked-in build version, so it must never be served from the
+ * browser's cache without asking first — but it must still be storable, or the tab cannot be
+ * restored from memory when you switch back to it. {@code no-cache} is exactly that pair: always
+ * revalidate, but you may keep a copy. See {@link CachePolicyConfig}.
  */
 @RestController
 public class PageController {
@@ -33,6 +33,6 @@ public class PageController {
 
     @GetMapping(value = "/", produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> page() {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(page);
+        return ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(page);
     }
 }
