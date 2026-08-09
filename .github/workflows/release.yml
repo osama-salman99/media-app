@@ -19,10 +19,11 @@ jobs:
       - name: Fetch submodules
         env:
           AUTH_CORE_DEPLOY_KEY: ${{ secrets.AUTH_CORE_DEPLOY_KEY }}
+          VERSION_CORE_DEPLOY_KEY: ${{ secrets.VERSION_CORE_DEPLOY_KEY }}
         run: |
           git submodule init
           keys=$(mktemp -d)
-          for lib in auth-core; do
+          for lib in auth-core version-core; do
             var=$(echo "$lib" | tr 'a-z-' 'A-Z_')_DEPLOY_KEY
             key=${!var}
             if [ -n "$key" ]; then

@@ -5,3 +5,8 @@ rootProject.name = 'media-app'
 // crawler-core, which meant dragging in the whole crawler toolkit for a login — media-app is not
 // a crawler and imported none of it.
 include ':auth-core'
+
+// version-core owns the /version endpoint every service in the fleet serves, so the launcher
+// and the stale-cache check can ask any of them the same question. Vendored the same way, and
+// declared here or the build stops at "Project with path ':version-core' could not be found".
+include ':version-core'

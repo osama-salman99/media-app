@@ -21,6 +21,7 @@ repositories {
 
 dependencies {
     implementation project(':auth-core')
+    implementation project(':version-core')
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
 
