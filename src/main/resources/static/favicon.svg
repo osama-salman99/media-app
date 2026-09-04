@@ -1,9 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <!-- One hue per app across the fleet; media owns violet (health owns aqua, the crawlers blue). -->
+  <!-- Media's violet, on the same near-black every app in the fleet draws its
+       icon on. The hills are filled rather than outlined and the frame is a
+       whole pixel thick: at 16 pixels, the tab size that actually matters,
+       thin outlines blur into a grey smudge and stop reading as a picture. -->
   <rect width="64" height="64" rx="14" fill="#12161c"/>
-  <g fill="none" stroke="#a78bfa" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="11" y="16" width="42" height="32" rx="6"/>
-    <path d="M15 43l11-12.5 8 8.2 7.2-7.4L49 43"/>
-  </g>
-  <circle cx="24.5" cy="26.5" r="3.6" fill="#a78bfa"/>
+  <rect x="8" y="16" width="48" height="32" rx="6" fill="none" stroke="#a78bfa" stroke-width="5"/>
+  <path d="M13 44l13-14 8 8 8-9 9 15Z" fill="#a78bfa"/>
+  <circle cx="23" cy="27" r="4" fill="#a78bfa"/>
 </svg>
