@@ -12,7 +12,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The libraries are fetched over https. While one is still private, a deploy key for it
       # (secret <NAME>_DEPLOY_KEY, e.g. AUTH_CORE_DEPLOY_KEY) fetches it over ssh instead.
@@ -38,10 +38,10 @@ jobs:
           done
           rm -rf "$keys"
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Build
         run: |

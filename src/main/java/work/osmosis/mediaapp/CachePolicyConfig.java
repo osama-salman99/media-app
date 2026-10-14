@@ -8,7 +8,7 @@ import jakarta.servlet.http.HttpServletResponseWrapper;
 import java.io.IOException;
 import java.util.Locale;
 import java.util.Set;
-import org.springframework.boot.autoconfigure.security.SecurityProperties;
+import org.springframework.boot.servlet.filter.OrderedFilter;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -50,7 +50,7 @@ class CachePolicyConfig {
     FilterRegistrationBean<CachePolicyFilter> cachePolicyFilter() {
         FilterRegistrationBean<CachePolicyFilter> reg =
                 new FilterRegistrationBean<>(new CachePolicyFilter());
-        reg.setOrder(SecurityProperties.DEFAULT_FILTER_ORDER - 10);
+        reg.setOrder(OrderedFilter.REQUEST_WRAPPER_FILTER_MAX_ORDER - 110);
         reg.addUrlPatterns("/*");
         return reg;
     }
