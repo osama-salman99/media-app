@@ -30,6 +30,51 @@
   --gold:  #FFD24A;   /* this page's own third hue, so the field is a family */
   --live:  #55C157;   /* launcher's Home green — a finished upload */
   --deep:  #6B3A00;   /* the dark the amber is mixed into for solid fills */
+
+  /* Glass and the lines and faint fills on it: white light on the night, ink on
+     the morning, so one stylesheet serves both. */
+  --lift: 255,255,255;
+  --glass: rgba(255,255,255,.045);
+  --glass-lo: rgba(255,255,255,.04);
+  --glass-touch: rgba(28,22,40,.42);
+  --glass-touch-hi: rgba(38,30,54,.52);
+  --menu-solid: #1C1628;
+  --shadow: rgba(0,0,0,.35);
+  --field-opacity: .56;
+  --amber-ink: color-mix(in srgb, var(--amber) 70%, var(--text));   /* the colour as small text */
+  --amber-ink-hi: var(--amber);
+}
+
+/* ── morning ──────────────────────────────────────────────────────────────────
+   When the phone is set to light, the same room by day: a pale lilac floor, white
+   glass, ink for text and lines, and the same warm light, quieter. The viewer and
+   the play badge on a video sit over photographs, so they stay night either way. */
+:root { color-scheme: light dark; }
+@media (prefers-color-scheme: light) {
+  :root {
+    --night: #F5F1FA;
+    --text:  #1E1729;
+    --soft:  #625A73;
+    --ember: #E0402A;
+    --lift: 50,25,80;
+    --glass: rgba(255,255,255,.58);
+    --glass-lo: rgba(255,255,255,.58);
+    --glass-touch: rgba(255,255,255,.66);
+    --glass-touch-hi: rgba(255,255,255,.82);
+    --menu-solid: #FFFFFF;
+    --shadow: rgba(60,30,90,.16);
+    --field-opacity: .36;
+    --amber-ink: #9A5400;
+    --amber-ink-hi: #7A4100;
+  }
+  .viewer, .play {
+    color-scheme: dark;
+    color: var(--text);
+    --text: #F1EDF7;
+    --soft: #A79FBC;
+    --ember: #FF5A3C;
+    --lift: 255,255,255;
+  }
 }
 
 * { box-sizing: border-box; }
@@ -68,7 +113,7 @@ body {
     radial-gradient(28% 32% at 24% 82%, color-mix(in srgb, var(--amber) 46%, transparent) 0%, transparent 70%),
     radial-gradient(28% 32% at 76% 84%, color-mix(in srgb, var(--ember) 42%, transparent) 0%, transparent 70%);
   filter: blur(46px) saturate(125%);
-  opacity: .56;
+  opacity: var(--field-opacity);
   will-change: transform;
   animation: drift 48s ease-in-out infinite alternate;
 }
@@ -98,21 +143,21 @@ header {
   display: inline-flex; align-items: center; height: 32px; padding: 0 12px;
   border-radius: 11px; text-decoration: none;
   font-size: 12.5px; font-weight: 500; color: var(--soft);
-  background: rgba(255,255,255,.04);
-  border: 1px solid rgba(255,255,255,.10);
+  background: var(--glass-lo);
+  border: 1px solid rgba(var(--lift),.10);
   transition: color 220ms ease, border-color 220ms ease, background 220ms ease;
 }
 .chip:focus-visible {
   color: var(--text);
   border-color: color-mix(in srgb, var(--amber) 50%, transparent);
-  background: rgba(255,255,255,.07);
+  background: rgba(var(--lift),.07);
   outline: none;
 }
 @media (hover: hover) and (pointer: fine) {
     .chip:hover {
       color: var(--text);
       border-color: color-mix(in srgb, var(--amber) 50%, transparent);
-      background: rgba(255,255,255,.07);
+      background: rgba(var(--lift),.07);
       outline: none;
     }
 }
@@ -123,7 +168,7 @@ header {
 .chip:active {
   color: var(--text);
   border-color: color-mix(in srgb, var(--amber) 50%, transparent);
-  background: rgba(255,255,255,.07);
+  background: rgba(var(--lift),.07);
   outline: none;
     transition-duration: 60ms;
 }
@@ -142,8 +187,8 @@ header {
   position: relative; isolation: isolate; overflow: hidden;
   padding: clamp(16px, 2.4vw, 22px);
   border-radius: 20px;
-  background: rgba(255,255,255,.045);
-  border: 1px solid rgba(255,255,255,.10);
+  background: var(--glass);
+  border: 1px solid rgba(var(--lift),.10);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   backdrop-filter: blur(18px) saturate(160%);
   transition: border-color 320ms ease, background 320ms ease;
@@ -158,7 +203,7 @@ header {
 .panel:focus-within::before { opacity: .3; }
 .panel:focus-within {
   border-color: color-mix(in srgb, var(--amber) 40%, transparent);
-  background: rgba(255,255,255,.06);
+  background: rgba(var(--lift),.06);
 }
 
 .label {
@@ -188,8 +233,8 @@ header {
   width: 100%; height: 46px; padding: 0 14px;
   font-family: inherit; font-size: 16px; font-weight: 500;
   color: var(--text);
-  background: rgba(255,255,255,.045);
-  border: 1px solid rgba(255,255,255,.12);
+  background: var(--glass);
+  border: 1px solid rgba(var(--lift),.12);
   border-radius: 14px;
   outline: none;
   transition: border-color 220ms ease, background 220ms ease, box-shadow 220ms ease;
@@ -202,12 +247,12 @@ header {
 #label:active::-webkit-calendar-picker-indicator { opacity: .6; transition-duration: 60ms; }
 #label:focus, #search:focus {
   border-color: color-mix(in srgb, var(--amber) 65%, transparent);
-  background: rgba(255,255,255,.07);
+  background: rgba(var(--lift),.07);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 14%, transparent);
 }
 
 .hint { margin: 8px 0 0; font-size: 12px; font-weight: 300; color: var(--soft); min-height: 16px; }
-.hint.merge { color: color-mix(in srgb, var(--amber) 62%, var(--text)); font-weight: 500; }
+.hint.merge { color: var(--amber-ink); font-weight: 500; }
 
 #file { display: none; }
 
@@ -215,28 +260,28 @@ header {
   display: flex; flex-direction: column; align-items: center; gap: 5px;
   width: 100%; margin-top: 14px; padding: 24px 14px;
   border-radius: 16px;
-  border: 1px dashed rgba(255,255,255,.20);
-  background: rgba(255,255,255,.028);
+  border: 1px dashed rgba(var(--lift),.20);
+  background: rgba(var(--lift),.028);
   color: var(--text); font-family: inherit;
   cursor: pointer; touch-action: manipulation;
   transition: border-color 220ms ease, background 220ms ease;
 }
 #drop:focus-visible {
   border-color: color-mix(in srgb, var(--amber) 55%, transparent);
-  background: rgba(255,255,255,.055);
+  background: rgba(var(--lift),.055);
   outline: none;
 }
 @media (hover: hover) and (pointer: fine) {
     #drop:hover {
       border-color: color-mix(in srgb, var(--amber) 55%, transparent);
-      background: rgba(255,255,255,.055);
+      background: rgba(var(--lift),.055);
       outline: none;
     }
 }
 /* Dragging files over the page is the one moment the target has to be obvious. */
 #drop:active {
   border-color: color-mix(in srgb, var(--amber) 55%, transparent);
-  background: rgba(255,255,255,.055);
+  background: rgba(var(--lift),.055);
   outline: none;
     transition-duration: 60ms;
 }
@@ -262,28 +307,28 @@ header {
 .link {
   border: none; background: none; padding: 0; cursor: pointer;
   font-family: inherit; font-size: 12px; font-weight: 500;
-  color: color-mix(in srgb, var(--amber) 70%, var(--text));
+  color: var(--amber-ink);
 }
 @media (hover: hover) and (pointer: fine) {
-    .link:hover { color: var(--amber); }
+    .link:hover { color: var(--amber-ink-hi); }
 }
-.link:active { color: var(--amber); transition-duration: 60ms; }
+.link:active { color: var(--amber-ink-hi); transition-duration: 60ms; }
 
 .stage-list {
   list-style: none; margin: 0; padding: 0;
   display: flex; flex-direction: column; gap: 6px;
   max-height: 268px; overflow-y: auto;
-  scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent;
+  scrollbar-width: thin; scrollbar-color: rgba(var(--lift),.2) transparent;
 }
 .stage-item {
   display: flex; align-items: center; gap: 10px;
   padding: 6px; border-radius: 12px;
-  background: rgba(255,255,255,.04);
+  background: var(--glass-lo);
 }
 .stage-thumb {
   width: 38px; height: 38px; flex: none;
   border-radius: 9px; object-fit: cover;
-  background: rgba(255,255,255,.06);
+  background: rgba(var(--lift),.06);
   display: flex; align-items: center; justify-content: center;
   font-size: 9.5px; font-weight: 800; letter-spacing: .06em; color: var(--soft);
 }
@@ -316,7 +361,7 @@ header {
   border: 1px solid color-mix(in srgb, var(--amber) 70%, transparent);
   border-radius: 14px;
   font-family: inherit; font-size: 15px; font-weight: 800; letter-spacing: -.01em;
-  color: var(--night);
+  color: #120E1A;
   background: color-mix(in srgb, var(--amber) 88%, var(--deep));
   cursor: pointer; touch-action: manipulation;
   transition: background 220ms ease, box-shadow 220ms ease, transform 220ms cubic-bezier(.2,.8,.3,1);
@@ -350,15 +395,15 @@ header {
 .go:disabled {
   cursor: default; transform: none; box-shadow: none;
   color: var(--soft);
-  background: rgba(255,255,255,.05);
-  border-color: rgba(255,255,255,.10);
+  background: rgba(var(--lift),.05);
+  border-color: rgba(var(--lift),.10);
 }
 
 .bar-progress {
   display: none;
   height: 4px; margin-top: 12px;
   border-radius: 999px; overflow: hidden;
-  background: rgba(255,255,255,.08);
+  background: rgba(var(--lift),.08);
 }
 .bar-progress > div {
   height: 100%; width: 0;
@@ -376,9 +421,9 @@ header {
   border: 1px solid transparent; border-left-width: 3px;
   font-size: 12.5px; font-weight: 500; line-height: 1.45;
   color: var(--soft);
-  background: rgba(255,255,255,.04);
-  border-color: rgba(255,255,255,.09);
-  border-left-color: rgba(255,255,255,.22);
+  background: var(--glass-lo);
+  border-color: rgba(var(--lift),.09);
+  border-left-color: rgba(var(--lift),.22);
 }
 .status:empty { display: none; }
 .status.ok {
@@ -408,12 +453,12 @@ header {
   height: 42px; flex: none; padding: 0 34px 0 13px;
   font-family: inherit; font-size: 16px; font-weight: 500;
   color: var(--text);
-  background-color: rgba(255,255,255,.045);
+  background-color: var(--glass);
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A79FBC' stroke-width='2.2' stroke-linecap='round'><path d='M6 9l6 6 6-6'/></svg>");
   background-repeat: no-repeat;
   background-position: right 10px center;
   background-size: 15px 15px;
-  border: 1px solid rgba(255,255,255,.12);
+  border: 1px solid rgba(var(--lift),.12);
   border-radius: 14px;
   -webkit-appearance: none; appearance: none;
   outline: none; cursor: pointer;
@@ -424,12 +469,12 @@ header {
     #sort:hover { border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
 }
 #sort:active { border-color: color-mix(in srgb, var(--amber) 55%, transparent); transition-duration: 60ms; }
-#sort option { background: #1C1628; color: var(--text); }
+#sort option { background: var(--menu-solid); color: var(--text); }
 
 /* A batch is a section inside the library rather than a card of its own: seven
    backdrop-filtered layers over an animating backdrop is the expensive thing on
    a page like this, and a wall of nested glass reads as clutter besides. */
-.group + .group { margin-top: 6px; border-top: 1px solid rgba(255,255,255,.07); padding-top: 16px; }
+.group + .group { margin-top: 6px; border-top: 1px solid rgba(var(--lift),.07); padding-top: 16px; }
 
 .head { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-bottom: 11px; }
 
@@ -439,11 +484,11 @@ header {
   color: var(--soft); font-size: 10px; line-height: 1;
   transition: transform 200ms cubic-bezier(.2,.8,.3,1), color 180ms ease, background 180ms ease;
 }
-.twist:focus-visible { color: var(--text); background: rgba(255,255,255,.06); outline: none; }
+.twist:focus-visible { color: var(--text); background: rgba(var(--lift),.06); outline: none; }
 @media (hover: hover) and (pointer: fine) {
-    .twist:hover { color: var(--text); background: rgba(255,255,255,.06); outline: none; }
+    .twist:hover { color: var(--text); background: rgba(var(--lift),.06); outline: none; }
 }
-.twist:active { color: var(--text); background: rgba(255,255,255,.06); outline: none; transition-duration: 60ms; }
+.twist:active { color: var(--text); background: rgba(var(--lift),.06); outline: none; transition-duration: 60ms; }
 .twist.closed { transform: rotate(-90deg); }
 
 .head .name { font-size: 17px; font-weight: 800; letter-spacing: -.025em; }
@@ -458,18 +503,18 @@ header {
   transition: color 180ms ease, background 180ms ease, border-color 180ms ease;
 }
 .gbtn:focus-visible {
-  color: var(--text); background: rgba(255,255,255,.07);
-  border-color: rgba(255,255,255,.12); outline: none;
+  color: var(--text); background: rgba(var(--lift),.07);
+  border-color: rgba(var(--lift),.12); outline: none;
 }
 @media (hover: hover) and (pointer: fine) {
     .gbtn:hover {
-      color: var(--text); background: rgba(255,255,255,.07);
-      border-color: rgba(255,255,255,.12); outline: none;
+      color: var(--text); background: rgba(var(--lift),.07);
+      border-color: rgba(var(--lift),.12); outline: none;
     }
 }
 .gbtn:active {
-  color: var(--text); background: rgba(255,255,255,.07);
-  border-color: rgba(255,255,255,.12); outline: none;
+  color: var(--text); background: rgba(var(--lift),.07);
+  border-color: rgba(var(--lift),.12); outline: none;
     transition-duration: 60ms;
 }
 .gbtn.danger:focus-visible {
@@ -505,8 +550,8 @@ header {
   aspect-ratio: 1 / 1; width: 100%;
   padding: 0; cursor: pointer;
   border-radius: 14px;
-  border: 1px solid rgba(255,255,255,.10);
-  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(var(--lift),.10);
+  background: var(--glass-lo);
   display: flex; align-items: center; justify-content: center;
   touch-action: manipulation;
   transition: border-color 260ms ease, transform 260ms cubic-bezier(.2,.8,.3,1), box-shadow 260ms ease;
@@ -514,21 +559,21 @@ header {
 .shot img, .shot video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .shot:focus-visible {
   border-color: color-mix(in srgb, var(--amber) 60%, transparent);
-  box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  box-shadow: 0 10px 30px var(--shadow);
   transform: translateY(-2px);
   outline: none;
 }
 @media (hover: hover) and (pointer: fine) {
     .shot:hover {
       border-color: color-mix(in srgb, var(--amber) 60%, transparent);
-      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+      box-shadow: 0 10px 30px var(--shadow);
       transform: translateY(-2px);
       outline: none;
     }
 }
 .shot:active {
   border-color: color-mix(in srgb, var(--amber) 60%, transparent);
-  box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  box-shadow: 0 10px 30px var(--shadow);
   transform: translateY(-2px);
   outline: none;
     transition-duration: 60ms;
@@ -541,7 +586,7 @@ header {
   display: flex; align-items: center; justify-content: center;
   font-size: 9px; color: var(--text);
   background: rgba(18,14,26,.66);
-  border: 1px solid rgba(255,255,255,.18);
+  border: 1px solid rgba(var(--lift),.18);
 }
 .play > span { transform: translateX(1px); }
 
@@ -549,7 +594,7 @@ header {
    instead of showing an empty frame. */
 .doc {
   font-size: 14px; font-weight: 800; letter-spacing: .08em;
-  color: color-mix(in srgb, var(--amber) 60%, var(--soft));
+  color: var(--amber-ink);
 }
 
 /* No inset: the file name starts exactly where its picture starts, so the names
@@ -659,24 +704,24 @@ footer {
   border-radius: 11px; text-decoration: none; cursor: pointer;
   font-family: inherit; font-size: 12.5px; font-weight: 500;
   color: var(--text);
-  background: rgba(255,255,255,.07);
-  border: 1px solid rgba(255,255,255,.14);
+  background: rgba(var(--lift),.07);
+  border: 1px solid rgba(var(--lift),.14);
   transition: background 200ms ease, border-color 200ms ease;
 }
 .viewer-btn:focus-visible {
-  background: rgba(255,255,255,.12);
+  background: rgba(var(--lift),.12);
   border-color: color-mix(in srgb, var(--amber) 55%, transparent);
   outline: none;
 }
 @media (hover: hover) and (pointer: fine) {
     .viewer-btn:hover {
-      background: rgba(255,255,255,.12);
+      background: rgba(var(--lift),.12);
       border-color: color-mix(in srgb, var(--amber) 55%, transparent);
       outline: none;
     }
 }
 .viewer-btn:active {
-  background: rgba(255,255,255,.12);
+  background: rgba(var(--lift),.12);
   border-color: color-mix(in srgb, var(--amber) 55%, transparent);
   outline: none;
     transition-duration: 60ms;
@@ -689,24 +734,24 @@ footer {
   display: flex; align-items: center; justify-content: center;
   cursor: pointer;
   font-family: inherit; font-size: 26px; line-height: 1; color: var(--text);
-  background: rgba(255,255,255,.07);
-  border: 1px solid rgba(255,255,255,.14);
+  background: rgba(var(--lift),.07);
+  border: 1px solid rgba(var(--lift),.14);
   transition: background 200ms ease, border-color 200ms ease;
 }
 .viewer-nav:focus-visible {
-  background: rgba(255,255,255,.13);
+  background: rgba(var(--lift),.13);
   border-color: color-mix(in srgb, var(--amber) 55%, transparent);
   outline: none;
 }
 @media (hover: hover) and (pointer: fine) {
     .viewer-nav:hover {
-      background: rgba(255,255,255,.13);
+      background: rgba(var(--lift),.13);
       border-color: color-mix(in srgb, var(--amber) 55%, transparent);
       outline: none;
     }
 }
 .viewer-nav:active {
-  background: rgba(255,255,255,.13);
+  background: rgba(var(--lift),.13);
   border-color: color-mix(in srgb, var(--amber) 55%, transparent);
   outline: none;
     transition-duration: 60ms;
@@ -733,10 +778,10 @@ footer {
   .panel::before { opacity: .3; }
   .panel {
     -webkit-backdrop-filter: none; backdrop-filter: none;
-    background: rgba(28,22,40,.42);
-    border-color: rgba(255,255,255,.13);
+    background: var(--glass-touch);
+    border-color: rgba(var(--lift),.13);
   }
-  .panel:focus-within { background: rgba(38,30,54,.52); }
+  .panel:focus-within { background: var(--glass-touch-hi); }
   /* Touch: blurring a full screen of photographs every frame is the expensive
      version of the same effect; a nearly opaque scrim reads the same. */
   .viewer { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(9,6,14,.97); }
