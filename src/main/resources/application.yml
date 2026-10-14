@@ -33,12 +33,14 @@ spring:
       location: ${user.dir}/upload-tmp
 
 # Every path is behind the shared SSO wall — this holds someone's photographs. auth-core's chain
-# is default-DENY, so an empty public-paths is the whole story: only its own baseline (/error,
-# /actuator/**, /version, the favicons) stays open. Uploads are a multipart POST from our own page
-# carrying the SSO cookie, with no CSRF token in play, so /api/** keeps the csrf-ignore treatment.
+# is default-DENY, so public-paths is the whole story: only its own baseline (/error,
+# /actuator/**, /version, the favicons) stays open, plus the manifest and its icons, which a phone
+# fetches without the login cookie when adding to the home screen. Uploads are a multipart POST
+# from our own page carrying the SSO cookie, with no CSRF token in play, so /api/** keeps the
+# csrf-ignore treatment.
 osmosis:
   auth:
-    public-paths:
+    public-paths: /manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png
     csrf-ignore-patterns: /api/**
 
 app:
