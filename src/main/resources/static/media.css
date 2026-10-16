@@ -138,40 +138,9 @@ header {
 .mark { font-size: clamp(26px, 5vw, 40px); font-weight: 800; letter-spacing: -.035em; margin: 0; }
 .tag  { margin: 5px 0 0; font-size: clamp(12.5px, 2vw, 15px); font-weight: 300; color: var(--soft); }
 
-.chips { display: flex; gap: 8px; flex: none; padding-top: 4px; }
-.chip {
-  display: inline-flex; align-items: center; height: 32px; padding: 0 12px;
-  border-radius: 11px; text-decoration: none;
-  font-size: 12.5px; font-weight: 500; color: var(--soft);
-  background: var(--glass-lo);
-  border: 1px solid rgba(var(--lift),.10);
-  transition: color 220ms ease, border-color 220ms ease, background 220ms ease;
-}
-.chip:focus-visible {
-  color: var(--text);
-  border-color: color-mix(in srgb, var(--amber) 50%, transparent);
-  background: rgba(var(--lift),.07);
-  outline: none;
-}
-@media (hover: hover) and (pointer: fine) {
-    .chip:hover {
-      color: var(--text);
-      border-color: color-mix(in srgb, var(--amber) 50%, transparent);
-      background: rgba(var(--lift),.07);
-      outline: none;
-    }
-}
-
 /* Two columns once there is room for them: the shape of the work is "put a
    batch in, then look at everything", so the form stays put on the left while
    the library — the reason to be here at all — takes the width. */
-.chip:active {
-  color: var(--text);
-  border-color: color-mix(in srgb, var(--amber) 50%, transparent);
-  background: rgba(var(--lift),.07);
-  outline: none;
-    transition-duration: 60ms;
-}
 .cols { display: grid; gap: clamp(12px, 1.6vw, 18px); align-items: start; }
 @media (min-width: 920px) {
   .cols { grid-template-columns: 344px minmax(0, 1fr); }
@@ -796,7 +765,6 @@ footer {
 
 @media (max-width: 560px) {
   header { flex-direction: column; gap: 12px; align-items: stretch; }
-  .chips { padding-top: 0; }
   .lib-head { flex-direction: column; align-items: stretch; gap: 11px; }
   .tools { min-width: 0; max-width: none; margin-left: 0; }
   #sort { padding-right: 30px; padding-left: 11px; }
