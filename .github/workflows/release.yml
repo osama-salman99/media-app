@@ -64,8 +64,15 @@ jobs:
           # Publish the jar's SHA-256 as an "<asset>.sha256" companion so a deployer
           # can check the file it installs.
           sha256sum "${{ steps.art.outputs.jar }}" | awk '{print $1}' > "${{ steps.art.outputs.jar }}.sha256"
+          # The checksum goes out first and the jar after it: the release webhook then starts the
+          # deploy during the upload, installing the copy built on the VPS once it matches this
+          # checksum (vps-health deployer/localartifact.go). The upload is retried on a blip.
           gh release create "${{ steps.art.outputs.tag }}" \
-            "${{ steps.art.outputs.jar }}" \
             "${{ steps.art.outputs.jar }}.sha256" \
             --title "${{ steps.art.outputs.tag }}" \
             --generate-notes
+          for i in 1 2 3; do
+            gh release upload "${{ steps.art.outputs.tag }}" "${{ steps.art.outputs.jar }}" --clobber && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
