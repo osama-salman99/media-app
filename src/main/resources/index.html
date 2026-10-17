@@ -37,7 +37,6 @@
   <header>
     <div class="who">
       <h1 class="mark">media</h1>
-      <p class="tag">Everything I keep, at full size.</p>
     </div>
   </header>
 
@@ -46,14 +45,13 @@
     <!-- ── Add files ──────────────────────────────────────────────────────── -->
     <section class="panel add" id="uploader">
       <span class="label"><span class="pip"></span>Add files</span>
-      <p class="pnote">Originals only — nothing here is resized or re-encoded.</p>
 
       <!-- "Batch name", not "label" — files have names and batches have names,
            and calling one of the two a label only raises the question of how
            the two differ. -->
       <label class="cap" for="label">Batch name</label>
       <input id="label" list="labels" autocomplete="off" autocapitalize="sentences"
-             placeholder="e.g. garden shed, scans">
+             placeholder="Optional">
       <datalist id="labels"></datalist>
       <p id="hint" class="hint"></p>
 
@@ -63,7 +61,6 @@
           <path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/>
         </svg>
         <span class="big">Choose files</span>
-        <span class="small">Photos, video, PDFs — or drag them here</span>
       </button>
       <input id="file" type="file" multiple
              accept="image/*,video/*,.heic,.heif,.mov,.mp4,.pdf">
@@ -73,7 +70,6 @@
            makes it very easy to tap one extra. -->
       <div class="stage" id="stage" hidden>
         <div class="stage-head">
-          <span class="stage-count" id="stageCount"></span>
           <button type="button" class="link" id="clear">Clear all</button>
         </div>
         <ul class="stage-list" id="stageList"></ul>
@@ -105,7 +101,6 @@
 
 <footer>
   <span id="totals"></span>
-  <span class="place">One VPS</span>
 </footer>
 
 <!-- Full-screen viewer. Beats opening each file in a new tab: arrow keys walk the
