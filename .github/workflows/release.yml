@@ -46,7 +46,9 @@ jobs:
       - name: Build
         run: |
           chmod +x ./gradlew
-          ./gradlew clean build --parallel -PosmosisVersion=v${GITHUB_RUN_NUMBER}
+          # The shared libraries' tests run in their own repos on every change to them, so a
+          # release skips them instead of repeating them for every service.
+          ./gradlew clean build --parallel -PosmosisVersion=v${GITHUB_RUN_NUMBER} -x :auth-core:test -x :version-core:test
 
       - name: Resolve artifact and tag
         id: art
