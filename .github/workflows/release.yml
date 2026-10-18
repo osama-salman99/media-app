@@ -8,11 +8,26 @@ on:
 permissions:
   contents: write
 
+# One build of this repo at a time: each takes the next release number, so two at once could take the same.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: [self-hosted, vps]
     steps:
       - uses: actions/checkout@v7
+
+      # The release number is the highest existing release + 1, so the numbers have no gaps: a build
+      # that fails or is deleted does not use one up.
+      - name: Pick the release number
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --paginate -q '.[].ref' \
+            | sed -n 's#^refs/tags/v\([0-9][0-9]*\)-.*#\1#p' | sort -n | tail -1)
+          echo "RELEASE_NUMBER=$(( ${last:-0} + 1 ))" >> "$GITHUB_ENV"
 
       # The libraries are fetched over https. While one is still private, a deploy key for it
       # (secret <NAME>_DEPLOY_KEY, e.g. AUTH_CORE_DEPLOY_KEY) fetches it over ssh instead.
@@ -48,14 +63,14 @@ jobs:
           chmod +x ./gradlew
           # The shared libraries' tests run in their own repos on every change to them, so a
           # release skips them instead of repeating them for every service.
-          ./gradlew clean build --parallel -PosmosisVersion=v${GITHUB_RUN_NUMBER} -x :auth-core:test -x :version-core:test
+          ./gradlew clean build --parallel -PosmosisVersion=v${RELEASE_NUMBER} -x :auth-core:test -x :version-core:test
 
       - name: Resolve artifact and tag
         id: art
         run: |
           JAR=$(ls build/libs/*.jar | grep -v -- '-plain.jar' | head -1)
           echo "jar=$JAR" >> "$GITHUB_OUTPUT"
-          echo "tag=v${GITHUB_RUN_NUMBER}-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          echo "tag=v${RELEASE_NUMBER}-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Publish release
         env:
