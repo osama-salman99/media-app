@@ -40,7 +40,7 @@ spring:
 # csrf-ignore treatment.
 osmosis:
   auth:
-    public-paths: /manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png,/splash-light.png,/splash-dark.png
+    public-paths: /manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png
     csrf-ignore-patterns: /api/**
 
 app:
