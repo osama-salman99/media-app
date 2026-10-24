@@ -37,7 +37,7 @@ spring:
 # /actuator/**, /version, the favicons) stays open, plus the manifest and its icons, which a phone
 # fetches without the login cookie when adding to the home screen. Uploads are a multipart POST
 # from our own page carrying the SSO cookie, with no CSRF token in play, so /api/** keeps the
-# csrf-ignore treatment.
+# csrf-ignore treatment; SameOriginWrites refuses a write sent from any other site's page instead.
 osmosis:
   auth:
     public-paths: /manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png

@@ -1,0 +1,63 @@
+package work.osmosis.mediaapp;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import eu.osmosis.auth.core.SsoCookie;
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/** With the login, only the media page itself may upload or delete; another site's page may not. */
+@SpringBootTest(properties = {"SSO_SIGNING_KEY=test-signing-key", "management.server.port=0",
+        "MEDIA_DIR=build/test-media", "spring.servlet.multipart.location=build"})
+@AutoConfigureMockMvc
+class SameOriginWritesTest {
+
+    @Autowired
+    MockMvc mvc;
+
+    final Cookie signedIn = new Cookie(SsoCookie.NAME,
+            SsoCookie.mint("test-signing-key", "owner", System.currentTimeMillis() / 1000 + 3600));
+
+    MockHttpServletRequestBuilder upload() {
+        return post("/api/media").cookie(signedIn);
+    }
+
+    MockHttpServletRequestBuilder remove() {
+        return delete("/api/media/ac3a-none/x.jpg").cookie(signedIn);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"cross-site", "same-site", "none"})
+    void anotherSitesPageCannotUploadOrDelete(String site) throws Exception {
+        mvc.perform(upload().header("Sec-Fetch-Site", site)).andExpect(status().isForbidden());
+        mvc.perform(remove().header("Sec-Fetch-Site", site)).andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"same-origin", ""})
+    void theMediaPageItselfAndToolsStillReachTheApp(String site) throws Exception {
+        MockHttpServletRequestBuilder up = upload(), rm = remove();
+        if (!site.isEmpty()) {
+            up.header("Sec-Fetch-Site", site);
+            rm.header("Sec-Fetch-Site", site);
+        }
+        assertThat(mvc.perform(up).andReturn().getResponse().getStatus()).isNotIn(401, 403);
+        assertThat(mvc.perform(rm).andReturn().getResponse().getStatus()).isNotIn(401, 403);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"cross-site", "same-site"})
+    void readingIsNotAffected(String site) throws Exception {
+        mvc.perform(get("/api/media").cookie(signedIn).header("Sec-Fetch-Site", site)).andExpect(status().isOk());
+    }
+}
