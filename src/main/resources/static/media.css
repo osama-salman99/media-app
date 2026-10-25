@@ -25,11 +25,11 @@
   --text:  #F1EDF7;
   --soft:  #A79FBC;
 
-  --amber: #FFA426;   /* media's colour on the launcher — the only lit hue here */
+  --amber: var(--brand);   /* media's colour, from brand.css (its icon's violet) — the only lit hue here */
   --ember: #FF5A3C;   /* launcher's Almanac; the warm neighbour, and what destroys */
-  --gold:  #FFD24A;   /* this page's own third hue, so the field is a family */
+  --gold:  #F28CFF;   /* this page's own third hue, a pink-lilac beside the violet, so the field is a family */
   --live:  #55C157;   /* launcher's Home green — a finished upload */
-  --deep:  #6B3A00;   /* the dark the amber is mixed into for solid fills */
+  --deep:  var(--brand-deep);   /* the dark the colour is mixed into for solid fills */
 
   /* Glass and the lines and faint fills on it: white light on the night, ink on
      the morning, so one stylesheet serves both. */
@@ -64,8 +64,8 @@
     --menu-solid: #FFFFFF;
     --shadow: rgba(60,30,90,.16);
     --field-opacity: .36;
-    --amber-ink: #9A5400;
-    --amber-ink-hi: #7A4100;
+    --amber-ink: var(--brand-ink);
+    --amber-ink-hi: color-mix(in srgb, var(--brand-ink) 78%, black);
   }
   .viewer, .play {
     color-scheme: dark;
