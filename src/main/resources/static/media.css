@@ -536,6 +536,8 @@ header {
 }
 
 .count { margin-left: auto; font-size: 11.5px; font-weight: 300; color: var(--soft); }
+.count span + span, #totals span + span { margin-left: .9em; }
+#upload span + span { margin-left: .5em; font-weight: 300; opacity: .75; }
 
 .grid {
   display: grid; gap: 10px;
@@ -687,10 +689,13 @@ footer {
   padding: calc(12px + env(safe-area-inset-top)) 14px 12px;
 }
 .viewer-name {
-  flex: 1; min-width: 0;
+  flex: 1; min-width: 0; display: flex; gap: 8px;
   font-size: 13px; font-weight: 500;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap;
 }
+/* The name gives way on a narrow screen; the size beside it always stays whole. */
+.viewer-name span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.viewer-name span + span { flex: none; font-weight: 300; color: var(--soft); }
 .viewer-pos { flex: none; font-size: 12px; font-weight: 300; color: var(--soft); }
 
 .viewer-btn {
