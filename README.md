@@ -36,6 +36,7 @@ than a sub-page of another app.
 |---|---|
 | app | 8240 (127.0.0.1, Caddy reverse-proxies `media.example.test`) |
 | actuator | 8241 (127.0.0.1 only, never proxied — gives the deployer a real health signal) |
+| second copy | 8245 and 8246, used while a deploy switches copies so the page never goes down |
 
 ## Build
 
