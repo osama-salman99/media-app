@@ -40,7 +40,7 @@ spring:
 # csrf-ignore treatment; SameOriginWrites refuses a write sent from any other site's page instead.
 osmosis:
   auth:
-    public-paths: /manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png
+    public-paths: /manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png,/startup-light.png,/startup-dark.png
     csrf-ignore-patterns: /api/**
 
 app:

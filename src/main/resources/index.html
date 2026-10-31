@@ -20,6 +20,9 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<!-- What iOS shows while it starts the home-screen app, instead of black: this page's first frame, in the phone's theme. -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="/startup-light.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="/startup-dark.png">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -96,7 +99,8 @@
           </select>
         </div>
       </div>
-      <div id="list"><p class="empty">Loading…</p></div>
+      <!-- Faint batches where the library will appear, until the first answer; the first drawing replaces them. -->
+      <div id="list"><div class="ghost" aria-hidden="true"><section class="group"><div class="head"><span class="twist" style="display:grid;place-items:center"><i class="g" style="--w:10px;--h:8px;border-radius:2px"></i></span><span class="name"><i class="g" style="--w:120px;--h:15px;display:inline-block;vertical-align:middle"></i></span><div class="acts"><i class="g" style="--w:56px;--h:31px;border-radius:9px"></i><i class="g" style="--w:50px;--h:31px;border-radius:9px"></i></div><span class="count" style="background:none;padding:0"><i class="g" style="--w:96px;--h:19px;border-radius:6px"></i></span></div><div class="grid"><div class="card"><span class="shot"><i class="g" style="--h:100%;border-radius:0"></i></span><div class="meta"><i class="g" style="--w:70%;--h:10px;margin:10px 0"></i></div></div><div class="card"><span class="shot"><i class="g" style="--h:100%;border-radius:0"></i></span><div class="meta"><i class="g" style="--w:55%;--h:10px;margin:10px 0"></i></div></div><div class="card"><span class="shot"><i class="g" style="--h:100%;border-radius:0"></i></span><div class="meta"><i class="g" style="--w:80%;--h:10px;margin:10px 0"></i></div></div></div></section><section class="group"><div class="head"><span class="twist" style="display:grid;place-items:center"><i class="g" style="--w:10px;--h:8px;border-radius:2px"></i></span><span class="name"><i class="g" style="--w:90px;--h:15px;display:inline-block;vertical-align:middle"></i></span><div class="acts"><i class="g" style="--w:56px;--h:31px;border-radius:9px"></i><i class="g" style="--w:50px;--h:31px;border-radius:9px"></i></div><span class="count" style="background:none;padding:0"><i class="g" style="--w:96px;--h:19px;border-radius:6px"></i></span></div><div class="grid"><div class="card"><span class="shot"><i class="g" style="--h:100%;border-radius:0"></i></span><div class="meta"><i class="g" style="--w:60%;--h:10px;margin:10px 0"></i></div></div><div class="card"><span class="shot"><i class="g" style="--h:100%;border-radius:0"></i></span><div class="meta"><i class="g" style="--w:75%;--h:10px;margin:10px 0"></i></div></div><div class="card"><span class="shot"><i class="g" style="--h:100%;border-radius:0"></i></span><div class="meta"><i class="g" style="--w:50%;--h:10px;margin:10px 0"></i></div></div></div></section></div></div>
     </section>
 
   </div>
