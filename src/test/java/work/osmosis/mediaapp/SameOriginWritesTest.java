@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import eu.osmosis.auth.core.SsoCookie;
 import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,5 +60,18 @@ class SameOriginWritesTest {
     @ValueSource(strings = {"cross-site", "same-site"})
     void readingIsNotAffected(String site) throws Exception {
         mvc.perform(get("/api/media").cookie(signedIn).header("Sec-Fetch-Site", site)).andExpect(status().isOk());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"https://evil.example", "null", "https://localhost.evil.example"})
+    void anOlderBrowserWithoutTheHeaderIsJudgedByItsOrigin(String origin) throws Exception {
+        mvc.perform(upload().header("Origin", origin)).andExpect(status().isForbidden());
+        mvc.perform(remove().header("Origin", origin)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void anOlderBrowserOnTheMediaPageItselfStillPasses() throws Exception {
+        assertThat(mvc.perform(upload().header("Origin", "http://localhost")).andReturn().getResponse().getStatus())
+                .isNotIn(401, 403);
     }
 }
