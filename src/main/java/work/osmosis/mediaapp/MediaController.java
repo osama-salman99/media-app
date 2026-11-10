@@ -1,5 +1,6 @@
 package work.osmosis.mediaapp;
 
+import eu.osmosis.auth.core.RequiresPrivilege;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -45,6 +46,7 @@ import org.springframework.web.multipart.MultipartFile;
  * without the shared cookie.
  */
 @RestController
+@RequiresPrivilege("media:view") // reading; every change below needs media:edit
 public class MediaController {
 
     private static final Logger log = LoggerFactory.getLogger(MediaController.class);
@@ -80,6 +82,7 @@ public class MediaController {
         log.info("media library at {}", this.dir);
     }
 
+    @RequiresPrivilege("media:edit")
     @PostMapping(value = "/api/media", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> upload(
             @RequestParam("files") List<MultipartFile> files,
@@ -117,6 +120,7 @@ public class MediaController {
      * uploading twice under one label, so relabelling can never produce two groups that display the
      * same name. If it slugs to the same directory, only the display spelling changes.
      */
+    @RequiresPrivilege("media:edit")
     @PatchMapping("/api/media/{slug}")
     public ResponseEntity<?> relabel(@PathVariable String slug, @RequestBody Map<String, String> body)
             throws IOException {
@@ -159,6 +163,7 @@ public class MediaController {
      * Deletes a whole group. Clearing a mistaken batch one file at a time was the only way before,
      * which for a hundred-file import is not a way.
      */
+    @RequiresPrivilege("media:edit")
     @DeleteMapping("/api/media/group/{slug}")
     public ResponseEntity<?> deleteGroup(@PathVariable String slug) throws IOException {
         Path group = groupDir(slug);
@@ -328,6 +333,7 @@ public class MediaController {
                 .body(new FileSystemResource(t));
     }
 
+    @RequiresPrivilege("media:edit")
     @DeleteMapping({"/api/media/{slug}/{name}", "/api/media/{name}"})
     public ResponseEntity<Void> delete(
             @PathVariable(required = false) String slug, @PathVariable String name)

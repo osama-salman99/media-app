@@ -40,6 +40,10 @@ spring:
 # csrf-ignore treatment; SameOriginWrites refuses a write sent from any other site's page instead.
 osmosis:
   auth:
+    # This service's privilege prefix: media:view to browse and open files, media:edit to upload,
+    # rename and delete; the page and its script need any media:* privilege.
+    service: media
+    app-name: Media
     public-paths: /manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png,/startup-light.png,/startup-dark.png
     csrf-ignore-patterns: /api/**
 

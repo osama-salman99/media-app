@@ -1,5 +1,6 @@
 package work.osmosis.mediaapp;
 
+import eu.osmosis.auth.core.RequiresPrivilege;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import org.springframework.core.io.ClassPathResource;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
  * revalidate, but you may keep a copy. See {@link CachePolicyConfig}.
  */
 @RestController
+@RequiresPrivilege("media:*") // the page itself: anyone holding a media privilege
 public class PageController {
 
     private final String page = read();

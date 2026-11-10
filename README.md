@@ -13,6 +13,9 @@ than a sub-page of another app.
   auth-core's default-DENY chain walls every route; only its fleet-wide exemptions
   (`/version`, `/actuator/**`, the icons) answer unauthenticated. The wall comes from
   **auth-core** alone — media-app is not a crawler and no longer vendors crawler-core.
+- **Who may do what.** `media:view` browses the library and opens files; `media:edit` uploads,
+  renames and deletes; the page and its script need any `media:` privilege. The owner holds all of
+  them. A signed-in guest without one sees a "no access" page instead of the login.
 - **Uploads are explicit.** Files are staged in a removable queue and only sent when the
   **Upload** button is pressed. A failed upload keeps the queue so it can be retried.
 - **Nothing is ever overwritten.** A colliding filename gets a ` (2)` suffix; re-using a batch

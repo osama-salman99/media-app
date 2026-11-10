@@ -18,8 +18,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** With the login, only the media page itself may upload or delete; another site's page may not. */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=test-signing-key", "management.server.port=0",
-        "MEDIA_DIR=build/test-media", "spring.servlet.multipart.location=build"})
+@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY, "management.server.port=0",
+        "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me", "MEDIA_DIR=build/test-media",
+        "spring.servlet.multipart.location=build"})
 @AutoConfigureMockMvc
 class SameOriginWritesTest {
 
@@ -27,7 +28,7 @@ class SameOriginWritesTest {
     MockMvc mvc;
 
     final Cookie signedIn = new Cookie(SsoCookie.NAME,
-            SsoCookie.mint("test-signing-key", "owner", System.currentTimeMillis() / 1000 + 3600));
+            SsoCookie.mint(TestCookies.KEY, "owner", System.currentTimeMillis() / 1000 + 3600));
 
     MockHttpServletRequestBuilder upload() {
         return post("/api/media").cookie(signedIn);
