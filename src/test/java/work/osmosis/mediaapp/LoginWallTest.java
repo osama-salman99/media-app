@@ -32,7 +32,7 @@ class LoginWallTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/manifest.json", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png",
-            "/startup-light.png", "/startup-dark.png", "/favicon.svg", "/favicon.png", "/apple-touch-icon.png",
+            "/startup-dark.png", "/favicon.svg", "/favicon.png", "/apple-touch-icon.png",
             "/brand.css", "/version"})
     void theHomeScreenFilesAndVersionStayPublic(String path) throws Exception {
         mvc.perform(get(path)).andExpect(status().isOk());

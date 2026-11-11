@@ -44,7 +44,7 @@ osmosis:
     # rename and delete; the page and its script need any media:* privilege.
     service: media
     app-name: Media
-    public-paths: /manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png,/startup-light.png,/startup-dark.png
+    public-paths: /manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png,/startup-dark.png
     csrf-ignore-patterns: /api/**
 
 app:
