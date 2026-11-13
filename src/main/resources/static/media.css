@@ -155,6 +155,12 @@ header {
   gap: 14px;
   padding: calc(clamp(20px, 4vw, 44px) + env(safe-area-inset-top)) 0 6px;
 }
+/* As a home-screen app iOS reports no status bar in its first frame and then moves the page down by it;
+   the name keeps the height this phone reported last time (set in index.html), so it never jumps. */
+@media (display-mode: standalone) and (orientation: portrait) {
+  header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-area-inset-top), var(--safe-top-last, 0px))); }
+}
+html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-area-inset-top), var(--safe-top-last, 0px))); }
 .mark { font-size: clamp(26px, 5vw, 40px); font-weight: 800; letter-spacing: -.035em; margin: 0; }
 
 /* Two columns once there is room for them: the shape of the work is "put a
