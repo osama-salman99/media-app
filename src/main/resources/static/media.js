@@ -25,6 +25,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     viewerPos: $('viewerPos'), viewerDl: $('viewerDl'), viewerGlow: $('viewerGlow'),
     viewerPrev: $('viewerPrev'), viewerNext: $('viewerNext'), viewerClose: $('viewerClose'),
     viewerDel: $('viewerDel'), viewerDlText: $('viewerDlText'),
+    uploader: $('uploader'), sheetClose: $('sheetClose'), scrim: $('scrim'),
+    addFab: $('addFab'), addFabText: $('addFabText'),
     field: $('field')
   };
   var fill = els.bar.firstElementChild;
@@ -139,6 +141,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
   }
   function renderStage() {
+    if (!sending) fabText();
     var n = staged.length;
     els.stage.hidden = n === 0;
     els.upload.disabled = n === 0 || sending;
@@ -248,6 +251,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var total = sent + stagedBytes(), n = saved + staged.length;
       fill.style.width = (total ? Math.min(100, (sent + extra) / total * 100) : 100) + '%';
       parts(els.upload, ['Uploading ' + (saved + 1) + ' of ' + n]);
+      els.addFabText.textContent = Math.floor(total ? Math.min(100, (sent + extra) / total * 100) : 100) + '%';
       say(bytes(sent + extra) + ' of ' + bytes(total) + ' sent');
     }
 
@@ -258,6 +262,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       renderStage();
       if (saved) refresh();
       say(msg, 'err');
+      openSheet();  // the way to carry on is in there
     }
 
     function finished() {
@@ -267,6 +272,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       renderStage();
       say('Uploaded ' + plural(saved, 'file') + '.', 'ok');
       refresh();
+      // On a phone the new files are what you want to see next, in the library behind the sheet.
+      setTimeout(function () { if (!sending && !staged.length) closeSheet(); }, 900);
     }
 
     function next() {
@@ -725,6 +732,51 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   els.label.addEventListener('input', updateHint);
   els.drop.onclick = function () { els.file.click(); };
   els.file.onchange = function () { add(els.file.files); els.file.value = ''; };
+  // Backing out of the picker from the Add button leaves nothing to look at, so the sheet goes too.
+  els.file.addEventListener('cancel', function () { if (fromFab && !staged.length && !sending) closeSheet(); });
+
+  /* ── the upload sheet (phones) ─────────────────────────────────────────── */
+
+  var narrow = matchMedia('(max-width: 919px)');
+  var cols = els.uploader.parentNode, fromFab = false;
+
+  // The scrolling page is masked at its top edge, which would also clip a sheet fixed inside it,
+  // so on a phone the panel lives in the body instead.
+  function place() {
+    if (narrow.matches) {
+      els.uploader.classList.add('sheet');
+      document.body.insertBefore(els.uploader, els.addFab);
+    } else {
+      closeSheet();
+      els.uploader.classList.remove('sheet');
+      cols.insertBefore(els.uploader, cols.firstChild);
+    }
+  }
+  function openSheet() {
+    if (!narrow.matches) return;
+    els.scrim.hidden = false;
+    els.uploader.classList.add('open');
+    document.body.classList.add('sheet-open');
+  }
+  function closeSheet() {
+    fromFab = false;
+    els.scrim.hidden = true;
+    els.uploader.classList.remove('open');
+    document.body.classList.remove('sheet-open');
+    if (!sending) fabText();
+  }
+  function fabText() {
+    els.addFabText.textContent = staged.length ? plural(staged.length, 'file') + ' ready' : 'Add';
+  }
+  els.addFab.onclick = function () {
+    openSheet();
+    // Nothing waiting: the picker is what Add means, opened in the same tap.
+    if (!staged.length && !sending) { fromFab = true; els.file.click(); }
+  };
+  els.sheetClose.onclick = closeSheet;
+  els.scrim.onclick = closeSheet;
+  if (narrow.addEventListener) narrow.addEventListener('change', place);
+  place();
   els.upload.onclick = send;
   els.clear.onclick = clearStage;
   els.search.addEventListener('input', render);
@@ -754,7 +806,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   });
 
   document.addEventListener('keydown', function (e) {
-    if (!view) return;
+    if (!view) { if (e.key === 'Escape') closeSheet(); return; }
     if (e.key === 'Escape') closeViewer();
     else if (e.key === 'ArrowLeft') step(-1);
     else if (e.key === 'ArrowRight') step(1);

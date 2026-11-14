@@ -78,8 +78,15 @@
   <div class="cols">
 
     <!-- ── Add files ──────────────────────────────────────────────────────── -->
-    <section class="panel add" id="uploader">
-      <span class="label"><span class="pip"></span>Add files</span>
+    <!-- On a wide screen this sits in the left column. On a phone the library comes first and this
+         opens as a sheet from the Add button (media.js moves it out of the scrolling page). -->
+    <section class="panel add" id="uploader" aria-label="Add files">
+      <div class="add-head">
+        <span class="label"><span class="pip"></span>Add files</span>
+        <button type="button" class="sheet-x" id="sheetClose" aria-label="Close" title="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
 
       <!-- "Batch name", not "label" — files have names and batches have names,
            and calling one of the two a label only raises the question of how
@@ -140,6 +147,14 @@
   </footer>
   </main>
 </div>
+
+<!-- Phones: the library fills the screen and new files come in from here. Centred, so the
+     version tag in the bottom-left corner stays clear. It opens the photo picker straight away. -->
+<div class="scrim" id="scrim" hidden></div>
+<button type="button" class="add-fab" id="addFab">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  <span id="addFabText">Add</span>
+</button>
 
 <!-- Full-screen viewer. Beats opening each file in a new tab: a swipe (or the arrow
      keys) walks the batch, a swipe down puts it away, and the file stays in context

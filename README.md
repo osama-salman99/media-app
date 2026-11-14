@@ -9,6 +9,10 @@ than a sub-page of another app.
 
 ## Behaviour worth knowing
 
+- **On a phone the library comes first.** Files come in from the centred Add button at the
+  bottom, which opens the photo picker straight away and then a sheet with the batch name, the
+  chosen files and Upload; the sheet closes itself once they are up. On a wide screen the same
+  panel sits in the left column instead.
 - **Everything is behind the osmosis SSO wall.** `osmosis.auth.public-paths` is empty, so
   auth-core's default-DENY chain walls every route; only its fleet-wide exemptions
   (`/version`, `/actuator/**`, the icons) answer unauthenticated. The wall comes from

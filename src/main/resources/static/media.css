@@ -146,6 +146,7 @@ body {
     width: auto;
   }
   html #osmosis-ver { position: absolute; bottom: calc(24px + 100% - 100vh); }
+  .add-fab, .scrim, .panel.add.sheet { position: absolute; }
 }
 
 /* Above the panels rather than over them: only .cols below scrolls. */
@@ -215,7 +216,7 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 }
 
 .label {
-  font-size: 10px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase;
+  font-size: 11px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase;
   color: var(--soft);
   display: flex; align-items: center; gap: 7px;
 }
@@ -225,6 +226,61 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 }
 
 /* ── add files ───────────────────────────────────────────────────────────── */
+
+/* ── the upload sheet and its button (phones) ─────────────────────────────── */
+
+.add-head { display: flex; align-items: center; justify-content: space-between; min-height: 20px; }
+.sheet-x { display: none; }
+.add-fab { display: none; }
+.scrim[hidden] { display: none; }
+@media (max-width: 919px) {
+  /* Room under the last row of photos for the Add button. */
+  #page { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+
+  .add-fab {
+    position: fixed; z-index: 4; left: 50%; transform: translateX(-50%);
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 52px; min-width: 128px; padding: 0 24px; border-radius: 999px;
+    font-family: inherit; font-size: 16px; font-weight: 800; letter-spacing: -.01em;
+    color: #120E1A; background: color-mix(in srgb, var(--amber) 88%, var(--deep));
+    border: 0; cursor: pointer; touch-action: manipulation;
+    box-shadow: 0 10px 30px -8px color-mix(in srgb, var(--amber) 70%, transparent), 0 2px 8px rgba(0,0,0,.35);
+    transition: transform 160ms ease, opacity 200ms ease;
+    font-variant-numeric: tabular-nums;
+  }
+  .add-fab svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+  .add-fab:active { transform: translateX(-50%) scale(.96); transition-duration: 60ms; }
+  .add-fab:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+  .sheet-open .add-fab { opacity: 0; pointer-events: none; }
+
+  .scrim {
+    position: fixed; inset: 0; z-index: 5;
+    background: rgba(6,4,10,.55);
+    animation: vfade 200ms ease;
+  }
+  .panel.add.sheet {
+    position: fixed; z-index: 6; left: 0; right: 0; bottom: 0;
+    max-height: calc(100% - 56px - env(safe-area-inset-top)); overflow-y: auto; overscroll-behavior: contain;
+    border-radius: 24px 24px 0 0; border-bottom: 0;
+    padding: 14px calc(18px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+    background: var(--menu-solid);
+    transform: translateY(105%); visibility: hidden;
+    transition: transform 300ms cubic-bezier(.2,.8,.2,1), visibility 0s linear 300ms;
+  }
+  .panel.add.sheet.open { transform: none; visibility: visible; transition: transform 300ms cubic-bezier(.2,.8,.2,1); }
+  .panel.add.sheet .sheet-x {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; margin: -8px -10px -8px 0; border-radius: 50%;
+    color: var(--text); background: rgba(var(--lift),.07); border: 1px solid rgba(var(--lift),.12);
+    cursor: pointer; touch-action: manipulation;
+  }
+  .sheet-x svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+  .sheet-x:active { background: rgba(var(--lift),.16); transition-duration: 60ms; }
+}
+@media (max-width: 919px) and (prefers-reduced-motion: reduce) {
+  .panel.add.sheet, .panel.add.sheet.open { transition: none; }
+}
 
 .cap {
   display: block;
