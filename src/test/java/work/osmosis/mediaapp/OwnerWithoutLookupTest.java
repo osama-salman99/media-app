@@ -3,7 +3,7 @@ package work.osmosis.mediaapp;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -17,7 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
@@ -42,9 +41,9 @@ class OwnerWithoutLookupTest {
 
     @Test
     void theOwnerUploadsOpensAndDeletesWithTheLookupDown() throws Exception {
-        MockMultipartFile file = new MockMultipartFile("files", "owner.txt", "text/plain",
-                "hello".getBytes(StandardCharsets.UTF_8));
-        mvc.perform(multipart("/api/media").file(file).param("label", "owner-lookup-down").cookie(TestCookies.owner()))
+        mvc.perform(put("/api/upload/0123456789abcdef0001").param("offset", "0").param("size", "5")
+                        .header("X-File-Name", "owner.txt").header("X-Batch", "owner-lookup-down")
+                        .content("hello".getBytes(StandardCharsets.UTF_8)).cookie(TestCookies.owner()))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/media/owner-lookup-down/owner.txt").cookie(TestCookies.owner()))
                 .andExpect(status().isOk()).andExpect(content().string("hello"));

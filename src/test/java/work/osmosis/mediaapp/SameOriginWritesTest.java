@@ -2,7 +2,7 @@ package work.osmosis.mediaapp;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -31,7 +31,7 @@ class SameOriginWritesTest {
             SsoCookie.mint(TestCookies.KEY, "owner", System.currentTimeMillis() / 1000 + 3600));
 
     MockHttpServletRequestBuilder upload() {
-        return post("/api/media").cookie(signedIn);
+        return put("/api/upload/0123456789abcdef0003").cookie(signedIn);
     }
 
     MockHttpServletRequestBuilder remove() {

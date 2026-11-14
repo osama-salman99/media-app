@@ -18,18 +18,14 @@ management:
 spring:
   servlet:
     multipart:
-      # Full-resolution phone photos AND video, so the 1 MB default is far too small — a minute of
-      # 4K off a phone is a few hundred MB. file-size-threshold 0 keeps Tomcat streaming every part
-      # straight to disk rather than buffering it in heap; this VPS is memory-tight and an upload
-      # must not compete with the JVM for it. The ceiling is about disk, not memory.
-      max-file-size: 2GB
-      max-request-size: 4GB
+      # Uploads arrive as raw 16 MB slices (PUT /api/upload/{id}), never as a form, so a multipart
+      # body has no business being large: Spring would still parse one eagerly before any handler
+      # refuses it. The location stays off /tmp, which is a TMPFS here (RAM charged to this service).
+      # ${user.dir} is the systemd WorkingDirectory (/opt/media-app), on real disk; MediaController
+      # creates it at startup and keeps the slices of unfinished uploads in its parts/ folder.
+      max-file-size: 1MB
+      max-request-size: 1MB
       file-size-threshold: 0B
-      # Tomcat spools every part here before the controller sees it. The default is java.io.tmpdir
-      # = /tmp, which on this VPS is a TMPFS — the bytes would land in RAM and be charged to this
-      # service's cgroup, so a video upload would OOM-kill media-app instead of completing.
-      # ${user.dir} is the systemd WorkingDirectory (/opt/media-app), on real disk. Tomcat does not
-      # create this directory; MediaController does, at startup, so a failure is a boot failure.
       location: ${user.dir}/upload-tmp
 
 # Every path is behind the shared SSO wall — this holds someone's photographs. auth-core's chain

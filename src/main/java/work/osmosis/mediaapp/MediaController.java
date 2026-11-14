@@ -1,11 +1,14 @@
 package work.osmosis.mediaapp;
 
 import eu.osmosis.auth.core.RequiresPrivilege;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -25,11 +28,11 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
 
 /**
  * The library itself: files on disk, grouped into named batches, served back byte-for-byte.
@@ -65,6 +68,9 @@ public class MediaController {
 
     private final Thumbnails thumbs;
 
+    /** Where a file being uploaded in slices grows until its last slice arrives. */
+    private final Path parts;
+
     public MediaController(
             @Value("${app.media.dir:./media}") String dir,
             @Value("${spring.servlet.multipart.location:}") String spoolDir)
@@ -73,43 +79,132 @@ public class MediaController {
         Files.createDirectories(this.dir);
         // Tomcat throws "uploadLocationInvalid" rather than creating a missing spool directory, and
         // it only finds out mid-upload. Create it at startup so a failure is a boot failure.
-        if (!spoolDir.isBlank()) {
-            Path spool = Path.of(spoolDir).toAbsolutePath().normalize();
-            Files.createDirectories(spool);
-            log.info("multipart spool at {}", spool);
-        }
+        Path spool = spoolDir.isBlank() ? this.dir.resolve(".spool") : Path.of(spoolDir).toAbsolutePath().normalize();
+        Files.createDirectories(spool);
+        log.info("upload spool at {}", spool);
+        // Same volume as the library (both under the working directory), so the last slice is a rename.
+        this.parts = spool.resolve("parts");
+        Files.createDirectories(this.parts);
         this.thumbs = new Thumbnails(this.dir.resolve(THUMB_DIR));
         log.info("media library at {}", this.dir);
     }
 
+    /** Each slice must stay under Cloudflare's 100 MB request cap; the page sends 16 MB. */
+    static final long MAX_PART = 96L * 1024 * 1024;
+
+    /** Largest single file accepted: a few minutes of 4K video off a phone. */
+    static final long MAX_FILE = 4L * 1024 * 1024 * 1024;
+
+    /** An upload id is the page's own random hex, so it can never name a path. */
+    private static final java.util.regex.Pattern UPLOAD_ID = java.util.regex.Pattern.compile("[0-9a-f]{16,64}");
+
+    private final java.util.concurrent.ConcurrentHashMap<String, Object> partLocks =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Receives one file in slices. Cloudflare refuses any request over 100 MB, which used to fail
+     * every batch of more than about 25 photos and any video longer than a minute. Each slice is
+     * appended to a part file in the spool; the last one moves the whole file into its batch.
+     *
+     * <p>A slice must start exactly where the part file ends. If it does not (a slice that broke off
+     * half-way, a retry after the answer was lost), the answer is 409 with the bytes held so far,
+     * and the page carries on from there. Name and batch travel URI-encoded in headers rather than
+     * the query, so they stay out of access logs.
+     */
     @RequiresPrivilege("media:edit")
-    @PostMapping(value = "/api/media", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<?> upload(
-            @RequestParam("files") List<MultipartFile> files,
-            @RequestParam(value = "label", required = false) String label)
+    @PutMapping("/api/upload/{id}")
+    public ResponseEntity<?> uploadPart(
+            @PathVariable String id,
+            @RequestParam long offset,
+            @RequestParam long size,
+            @RequestHeader("X-File-Name") String encodedName,
+            @RequestHeader(value = "X-Batch", required = false) String encodedBatch,
+            HttpServletRequest request)
             throws IOException {
-        String display = (label == null || label.isBlank()) ? UNLABELLED : label.trim();
+        if (!UPLOAD_ID.matcher(id).matches() || offset < 0 || size < 0 || offset > size) {
+            return ResponseEntity.badRequest().body(Map.of("error", "bad upload"));
+        }
+        if (size > MAX_FILE) {
+            return ResponseEntity.status(413).body(Map.of("error", "too large"));
+        }
+        synchronized (partLocks.computeIfAbsent(id, k -> new Object())) {
+            try {
+                return receivePart(id, offset, size, decode(encodedName), decode(encodedBatch), request);
+            } finally {
+                partLocks.remove(id);
+            }
+        }
+    }
+
+    private ResponseEntity<?> receivePart(String id, long offset, long size, String name, String batch,
+            HttpServletRequest request) throws IOException {
+        Files.createDirectories(parts);
+        Path part = parts.resolve(id + ".part");
+        long held = Files.exists(part) ? Files.size(part) : 0;
+        if (offset == 0 && held == 0) sweepStaleParts();
+        if (offset != held) {
+            return ResponseEntity.status(409).body(Map.of("received", held));
+        }
+        long room = Math.min(MAX_PART, size - held);
+        try (var in = request.getInputStream();
+                var out = Files.newOutputStream(part, StandardOpenOption.CREATE, StandardOpenOption.APPEND)) {
+            byte[] buf = new byte[64 * 1024];
+            long got = 0;
+            for (int n; (n = in.read(buf)) != -1; ) {
+                got += n;
+                if (got > room) {
+                    out.close();
+                    Files.deleteIfExists(part);
+                    return ResponseEntity.badRequest().body(Map.of("error", "slice longer than the file"));
+                }
+                out.write(buf, 0, n);
+            }
+        }
+        held = Files.size(part);
+        if (held < size) return ResponseEntity.ok(Map.of("received", held));
+
+        String display = (batch == null || batch.isBlank()) ? UNLABELLED : batch.trim();
         String slug = slug(display);
         Path group = dir.resolve(slug);
         Files.createDirectories(group);
-        // First upload under a label owns the display spelling; later ones merge into it silently,
-        // which is the whole point of the label.
+        // First upload under a batch name owns its spelling; later ones merge into it silently.
         Path labelFile = group.resolve(LABEL_FILE);
         if (!Files.exists(labelFile)) {
             Files.writeString(labelFile, display, StandardCharsets.UTF_8);
         }
-
-        List<Map<String, Object>> saved = new ArrayList<>();
-        for (MultipartFile f : files) {
-            if (f.isEmpty()) continue;
-            Path target = uniquePath(group, safeName(f.getOriginalFilename()));
-            try (var in = f.getInputStream()) {
-                Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
-            }
-            log.info("stored {}/{} ({} bytes)", slug, target.getFileName(), f.getSize());
-            saved.add(Map.of("name", target.getFileName().toString(), "size", f.getSize()));
+        Path target;
+        synchronized (this) {
+            target = uniquePath(group, safeName(name));
+            Files.move(part, target);
         }
-        return ResponseEntity.ok(Map.of("label", readLabel(group, slug), "slug", slug, "saved", saved));
+        log.info("stored {}/{} ({} bytes)", slug, target.getFileName(), size);
+        return ResponseEntity.ok(Map.of("done", true, "name", target.getFileName().toString(), "size", size,
+                "slug", slug, "label", readLabel(group, slug)));
+    }
+
+    private static String decode(String s) {
+        if (s == null) return null;
+        try {
+            return URLDecoder.decode(s, StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) {
+            return s;
+        }
+    }
+
+    /** A part left behind by an upload nobody finished goes after a day. */
+    private void sweepStaleParts() {
+        Instant cutoff = Instant.now().minus(Duration.ofDays(1));
+        try (var list = Files.list(parts)) {
+            list.filter(p -> p.getFileName().toString().endsWith(".part")).forEach(p -> {
+                try {
+                    if (Files.getLastModifiedTime(p).toInstant().isBefore(cutoff)) Files.deleteIfExists(p);
+                } catch (IOException e) {
+                    log.warn("could not sweep {}", p.getFileName(), e);
+                }
+            });
+        } catch (IOException e) {
+            log.warn("could not sweep upload parts", e);
+        }
     }
 
     /**

@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -23,7 +23,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.json.JsonCompareMode;
@@ -102,11 +101,11 @@ class GuestAccessTest {
 
     @Test
     void aViewerCannotUploadRenameOrDelete() throws Exception {
-        MockMultipartFile file = new MockMultipartFile("files", "guest.txt", "text/plain",
-                "hi".getBytes(StandardCharsets.UTF_8));
         Cookie viewer = TestCookies.guest("viewer");
         RequestBuilder[] changes = {
-                multipart("/api/media").file(file).param("label", "trip").cookie(viewer)
+                put("/api/upload/0123456789abcdef0002").param("offset", "0").param("size", "2")
+                        .header("X-File-Name", "guest.txt").header("X-Batch", "trip")
+                        .content("hi".getBytes(StandardCharsets.UTF_8)).cookie(viewer)
                         .header("Sec-Fetch-Site", "same-origin").accept(MediaType.APPLICATION_JSON),
                 patch("/api/media/trip").contentType(MediaType.APPLICATION_JSON).content("{\"label\":\"renamed\"}")
                         .cookie(viewer).header("Sec-Fetch-Site", "same-origin").accept(MediaType.APPLICATION_JSON),

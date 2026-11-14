@@ -108,6 +108,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   function removeAt(i) {
+    if (sending) return;  // the first file in the queue may be half-way up
     if (staged[i].url) URL.revokeObjectURL(staged[i].url);
     staged.splice(i, 1);
     renderStage();
@@ -115,6 +116,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   function clearStage() {
+    if (sending) return;
     staged.forEach(function (s) { if (s.url) URL.revokeObjectURL(s.url); });
     staged = [];
     renderStage();
@@ -217,62 +219,110 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   /* ── upload ────────────────────────────────────────────────────────────── */
 
+  // Cloudflare refuses any request over 100 MB, so every file goes up on its own, in slices.
+  // 16 MB keeps a slice that breaks off on a weak connection cheap to send again.
+  var SLICE = 16 * 1048576;
+  var MAX_FILE = 4 * 1073741824;  // MediaController.MAX_FILE
+
+  function uploadId() {
+    var a = new Uint8Array(16);
+    crypto.getRandomValues(a);
+    return Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+  }
+
   function send() {
     if (sending || !staged.length) return;
-    var fd = new FormData();
-    var n = staged.length, total = stagedBytes();
-    staged.forEach(function (s) { fd.append('files', s.file); });
-    fd.append('label', els.label.value.trim());
+    var tooBig = staged.filter(function (s) { return s.file.size > MAX_FILE; });
+    if (tooBig.length) { say(tooBig[0].file.name + ' is over 4 GB. Remove it to upload the rest.', 'err'); return; }
 
-    // XHR rather than fetch: phone uploads of full-resolution photos and video are slow enough
-    // that a progress readout is the difference between "working" and "broken".
-    var xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/media');
-    xhr.withCredentials = true;
+    var batch = els.label.value.trim();
+    var sent = 0, saved = 0, tries = 0;
 
     sending = true;
     els.upload.disabled = true;
     els.bar.style.display = 'block';
-    say('Uploading ' + plural(n, 'file') + ' (' + bytes(total) + ')…');
 
-    xhr.upload.onprogress = function (e) {
-      if (!e.lengthComputable) return;
-      fill.style.width = (e.loaded / e.total * 100) + '%';
-      say(bytes(e.loaded) + ' of ' + bytes(e.total) + ' sent');
-    };
+    function show(extra) {
+      // Files added while it runs join the end of the queue, so both totals are read each time.
+      var total = sent + stagedBytes(), n = saved + staged.length;
+      fill.style.width = (total ? Math.min(100, (sent + extra) / total * 100) : 100) + '%';
+      parts(els.upload, ['Uploading ' + (saved + 1) + ' of ' + n]);
+      say(bytes(sent + extra) + ' of ' + bytes(total) + ' sent');
+    }
 
-    function done() {
+    function stop(msg) {
       sending = false;
       els.bar.style.display = 'none';
       fill.style.width = '0';
       renderStage();
+      if (saved) refresh();
+      say(msg, 'err');
     }
 
-    xhr.onload = function () {
-      done();
-      if (xhr.status >= 200 && xhr.status < 300) {
-        var res = {};
-        try { res = JSON.parse(xhr.responseText); } catch (e) { /* keep the count below */ }
-        var saved = (res.saved || []).length || n;
-        clearStage();
-        say('Uploaded ' + plural(saved, 'file') + '.', 'ok');
-        refresh();
-      } else if (xhr.status === 401 || xhr.status === 403 || xhr.status === 302 || xhr.status === 0) {
-        // The staged files are deliberately kept: reload, sign in, press Upload again.
-        say('Signed out. Reload and try again.', 'err');
-      } else if (xhr.status === 413) {
-        say('Too large. Upload fewer files at once.', 'err');
-      } else {
-        say('Upload failed (' + xhr.status + ').', 'err');
+    function finished() {
+      sending = false;
+      els.bar.style.display = 'none';
+      fill.style.width = '0';
+      renderStage();
+      say('Uploaded ' + plural(saved, 'file') + '.', 'ok');
+      refresh();
+    }
+
+    function next() {
+      if (!staged.length) { finished(); return; }
+      var s = staged[0];
+      if (!s.id) { s.id = uploadId(); s.held = 0; }
+      var end = Math.min(s.held + SLICE, s.file.size);
+      // XHR rather than fetch: upload progress is the difference between "working" and "broken"
+      // on a phone sending full-resolution video.
+      var xhr = new XMLHttpRequest();
+      xhr.open('PUT', '/api/upload/' + s.id + '?offset=' + s.held + '&size=' + s.file.size);
+      xhr.withCredentials = true;
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      xhr.setRequestHeader('X-File-Name', encodeURIComponent(s.file.name));
+      xhr.setRequestHeader('X-Batch', encodeURIComponent(batch));
+      show(s.held);
+      xhr.upload.onprogress = function (e) { if (e.lengthComputable) show(s.held + e.loaded); };
+
+      function again(why) {
+        // Three more goes, a little further apart each time, before handing the choice back.
+        if (++tries > 3) {
+          stop(why + ' ' + (saved ? plural(saved, 'file') + ' uploaded. ' : '') + 'Press Upload to carry on.');
+          return;
+        }
+        setTimeout(next, 1000 * Math.pow(3, tries - 1));
       }
-    };
 
-    xhr.onerror = function () {
-      done();
-      say('Upload failed. Check your connection.', 'err');
-    };
+      xhr.onload = function () {
+        var res = null;
+        try { res = JSON.parse(xhr.responseText); } catch (e) { /* handled below */ }
+        if (xhr.status === 409 && res && typeof res.received === 'number') {
+          s.held = res.received; again('Upload interrupted.'); return;
+        }
+        if (xhr.status === 401 || xhr.status === 403) {
+          // The queue is deliberately kept: reload, sign in, press Upload again.
+          stop('Signed out. Reload and try again.'); return;
+        }
+        if (xhr.status === 413) { stop(s.file.name + ' is too large.'); return; }
+        if (xhr.status < 200 || xhr.status >= 300 || !res) { again('Upload failed (' + xhr.status + ').'); return; }
+        tries = 0;
+        if (res.done) {
+          sent += s.file.size;
+          saved++;
+          if (s.url) URL.revokeObjectURL(s.url);
+          staged.shift();
+          renderStage();
+          els.upload.disabled = true;
+        } else {
+          s.held = res.received;
+        }
+        next();
+      };
+      xhr.onerror = function () { again('Upload failed. Check your connection.'); };
+      xhr.send(s.file.slice(s.held, end));
+    }
 
-    xhr.send(fd);
+    next();
   }
 
   /* ── library ───────────────────────────────────────────────────────────── */

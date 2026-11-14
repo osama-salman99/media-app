@@ -17,7 +17,10 @@ than a sub-page of another app.
   renames and deletes; the page and its script need any `media:` privilege. The owner holds all of
   them. A signed-in guest without one sees a "no access" page instead of the login.
 - **Uploads are explicit.** Files are staged in a removable queue and only sent when the
-  **Upload** button is pressed. A failed upload keeps the queue so it can be retried.
+  **Upload** button is pressed. Files go up one at a time in 16 MB slices
+  (`PUT /api/upload/{id}`), because Cloudflare refuses any request over 100 MB. A finished file
+  leaves the queue; if the connection drops, pressing **Upload** again carries on from the last
+  slice the server holds.
 - **Nothing is ever overwritten.** A colliding filename gets a ` (2)` suffix; re-using a batch
   label merges into that batch rather than replacing it.
 - **Batch labels are slugged** into a directory name, with the display spelling kept in a
@@ -29,8 +32,9 @@ than a sub-page of another app.
 
 ```
 /opt/media-app/media/<batch-slug>/<file>   # the library on the VPS
-/opt/media-app/upload-tmp/                 # multipart spool — on disk, NOT /tmp (tmpfs is
-                                           # charged to the cgroup and OOM-kills the service)
+/opt/media-app/upload-tmp/parts/           # files still arriving in slices; on disk, NOT /tmp
+                                           # (tmpfs is charged to the cgroup and OOM-kills the
+                                           # service); left-overs go after a day
 ```
 
 ## Ports
