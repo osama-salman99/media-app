@@ -313,8 +313,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
           staged.shift();
           renderStage();
           els.upload.disabled = true;
-        } else {
+        } else if (res.received > s.held) {
           s.held = res.received;
+        } else {
+          again('Upload failed.'); return;  // nothing arrived: never send the same slice forever
         }
         next();
       };

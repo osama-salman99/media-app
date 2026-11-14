@@ -112,7 +112,8 @@ public class MediaController {
      * the query, so they stay out of access logs.
      */
     @RequiresPrivilege("media:edit")
-    @PutMapping("/api/upload/{id}")
+    // Raw bytes only: a form-typed body would be parsed (and used up) before this method reads it.
+    @PutMapping(value = "/api/upload/{id}", consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public ResponseEntity<?> uploadPart(
             @PathVariable String id,
             @RequestParam long offset,

@@ -105,6 +105,7 @@ class GuestAccessTest {
         RequestBuilder[] changes = {
                 put("/api/upload/0123456789abcdef0002").param("offset", "0").param("size", "2")
                         .header("X-File-Name", "guest.txt").header("X-Batch", "trip")
+                        .contentType(MediaType.APPLICATION_OCTET_STREAM)
                         .content("hi".getBytes(StandardCharsets.UTF_8)).cookie(viewer)
                         .header("Sec-Fetch-Site", "same-origin").accept(MediaType.APPLICATION_JSON),
                 patch("/api/media/trip").contentType(MediaType.APPLICATION_JSON).content("{\"label\":\"renamed\"}")

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -40,6 +41,7 @@ class SlicedUploadTest {
     MockHttpServletRequestBuilder slice(String id, long offset, long size, String body, String name, String batch) {
         MockHttpServletRequestBuilder b = put("/api/upload/" + id).param("offset", String.valueOf(offset))
                 .param("size", String.valueOf(size)).header("X-File-Name", name)
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .content(body.getBytes(StandardCharsets.UTF_8)).cookie(TestCookies.owner());
         return batch == null ? b : b.header("X-Batch", batch);
     }
@@ -103,6 +105,9 @@ class SlicedUploadTest {
         mvc.perform(slice("aaaaaaaaaaaaaaaa0007", 0, 2, "toolong", "a.txt", "bad")).andExpect(status().isBadRequest());
         mvc.perform(slice("aaaaaaaaaaaaaaaa0008", 0, MediaController.MAX_FILE + 1, "x", "a.txt", "bad"))
                 .andExpect(status().isPayloadTooLarge());
+        mvc.perform(slice("aaaaaaaaaaaaaaaa0009", 0, 1, "x", "a.txt", "bad")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED))
+                .andExpect(status().isUnsupportedMediaType());
         assertThat(LIB.resolve("bad")).doesNotExist();
     }
 }
