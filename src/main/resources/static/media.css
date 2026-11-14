@@ -146,7 +146,7 @@ body {
     width: auto;
   }
   html #osmosis-ver { position: absolute; bottom: calc(24px + 100% - 100vh); }
-  .add-fab, .scrim, .panel.add.sheet { position: absolute; }
+  .add-fab, .scrim, .toast, .panel.add.sheet { position: absolute; }
 }
 
 /* Above the panels rather than over them: only .cols below scrolls. */
@@ -277,6 +277,21 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   }
   .sheet-x svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
   .sheet-x:active { background: rgba(var(--lift),.16); transition-duration: 60ms; }
+}
+.toast { display: none; }
+@media (max-width: 919px) {
+  .toast {
+    display: block; position: fixed; z-index: 4; left: 50%;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    max-width: calc(100% - 48px); padding: 11px 16px; border-radius: 14px;
+    background: var(--menu-solid); border: 1px solid rgba(var(--lift),.12);
+    box-shadow: 0 12px 30px -10px rgba(0,0,0,.5);
+    font-size: 14px; font-weight: 500; color: var(--text); text-align: center;
+    opacity: 0; transform: translate(-50%, 8px); pointer-events: none;
+    transition: opacity 200ms ease, transform 200ms ease;
+  }
+  .toast.err { color: var(--ember); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
 }
 @media (max-width: 919px) and (prefers-reduced-motion: reduce) {
   .panel.add.sheet, .panel.add.sheet.open { transition: none; }

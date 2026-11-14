@@ -79,6 +79,19 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return Math.round(s / 86400) + 'd ago';
   }
 
+  // Library messages (deleted, renamed, failed): on a phone the status line is inside the closed upload
+  // sheet, so they also show for a moment above the Add button.
+  var toastTimer = 0;
+  function tell(msg, kind) {
+    say(msg, kind);
+    var t = $('toast');
+    if (!msg || els.uploader.classList.contains('open') || !matchMedia('(max-width: 919px)').matches) return;
+    t.textContent = msg;
+    t.className = 'toast show' + (kind ? ' ' + kind : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.className = 'toast' + (kind ? ' ' + kind : ''); }, kind === 'err' ? 4000 : 2400);
+  }
+
   function say(msg, kind) {
     els.status.textContent = msg || '';
     els.status.className = 'status' + (kind ? ' ' + kind : '');
@@ -515,8 +528,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function deleteFile(g, f, then) {
     if (!confirm('Delete ' + f.name + '? This cannot be undone.')) return;
     fetch(url(g, f.name), { method: 'DELETE', credentials: 'same-origin' }).then(function (r) {
-      if (!r.ok) { say('Delete failed (' + r.status + ').', 'err'); return; }
-      say('Deleted ' + f.name + '.');
+      if (!r.ok) { tell('Delete failed (' + r.status + ').', 'err'); return; }
+      tell('Deleted ' + f.name + '.');
       if (then) then();
       refresh();
     });
@@ -531,25 +544,25 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ label: next.trim() })
     }).then(function (r) {
-      if (!r.ok) { say('Rename failed (' + r.status + ').', 'err'); return; }
-      return r.json().then(function (d) { say('Renamed to "' + d.label + '".'); refresh(); });
+      if (!r.ok) { tell('Rename failed (' + r.status + ').', 'err'); return; }
+      return r.json().then(function (d) { tell('Renamed to "' + d.label + '".'); refresh(); });
     });
   }
 
   function deleteGroup(g) {
-    if (!g.slug) { say('Unnamed files can only be deleted one by one.', 'err'); return; }
+    if (!g.slug) { tell('Unnamed files can only be deleted one by one.', 'err'); return; }
     // Two steps on purpose: this is the one control on the page that can destroy a hundred
     // originals in a single click.
     if (!confirm('Delete "' + g.label + '" (' + plural(g.count, 'file') + ')? This cannot be undone.')) return;
     if (prompt('Type the batch name to confirm:', '') !== g.label) {
-      say('Not deleted.');
+      tell('Not deleted.');
       return;
     }
     fetch('/api/media/group/' + encodeURIComponent(g.slug), {
       method: 'DELETE', credentials: 'same-origin'
     }).then(function (r) {
-      if (!r.ok) { say('Delete failed (' + r.status + ').', 'err'); return; }
-      say('Deleted.');
+      if (!r.ok) { tell('Delete failed (' + r.status + ').', 'err'); return; }
+      tell('Deleted.');
       refresh();
     });
   }
