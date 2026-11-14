@@ -278,21 +278,34 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   .sheet-x svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
   .sheet-x:active { background: rgba(var(--lift),.16); transition-duration: 60ms; }
 }
-.toast { display: none; }
-@media (max-width: 919px) {
-  .toast {
-    display: block; position: fixed; z-index: 4; left: 50%;
-    bottom: calc(84px + env(safe-area-inset-bottom));
-    max-width: calc(100% - 48px); padding: 11px 16px; border-radius: 14px;
-    background: var(--menu-solid); border: 1px solid rgba(var(--lift),.12);
-    box-shadow: 0 12px 30px -10px rgba(0,0,0,.5);
-    font-size: 14px; font-weight: 500; color: var(--text); text-align: center;
-    opacity: 0; transform: translate(-50%, 8px); pointer-events: none;
-    transition: opacity 200ms ease, transform 200ms ease;
-  }
-  .toast.err { color: var(--ember); }
-  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+/* A message on the library. Wide screens only see it when it carries Undo (their status line is in view). */
+.toast {
+  display: flex; align-items: center; gap: 14px;
+  position: fixed; z-index: 45; left: 50%; bottom: 28px;
+  max-width: calc(100% - 48px); padding: 11px 16px; border-radius: 14px;
+  background: var(--menu-solid); border: 1px solid rgba(var(--lift),.12);
+  box-shadow: 0 12px 30px -10px rgba(0,0,0,.5);
+  font-size: 14px; font-weight: 500; color: var(--text); text-align: center;
+  opacity: 0; transform: translate(-50%, 8px); pointer-events: none; visibility: hidden;
+  transition: opacity 200ms ease, transform 200ms ease, visibility 0s 200ms;
 }
+.toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast.act { padding: 4px 4px 4px 16px; }
+.toast.err { color: var(--ember); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); visibility: visible; transition: opacity 200ms ease, transform 200ms ease; }
+.toast.show.act { pointer-events: auto; }
+.toast-undo {
+  flex: none; min-height: 44px; min-width: 64px; padding: 0 16px; border-radius: 11px; border: 0;
+  font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation;
+  color: #120E1A; background: color-mix(in srgb, var(--amber) 88%, var(--deep));
+  transition: filter 160ms ease;
+}
+.toast-undo:active { filter: brightness(.9); }
+@media (hover: hover) and (pointer: fine) { .toast-undo:hover { filter: brightness(1.08); } }
+@media (max-width: 919px) {
+  .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .toast, .toast.show { transition: none; } }
 @media (max-width: 919px) and (prefers-reduced-motion: reduce) {
   .panel.add.sheet, .panel.add.sheet.open { transition: none; }
 }

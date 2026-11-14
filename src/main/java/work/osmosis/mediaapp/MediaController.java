@@ -27,6 +27,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -71,6 +72,15 @@ public class MediaController {
     /** Where a file being uploaded in slices grows until its last slice arrives. */
     private final Path parts;
 
+    /**
+     * Deleted files wait here for a week, so a delete can be undone. Inside the library (a rename,
+     * never a copy) and hidden from the listing like every other dot folder. One folder per delete:
+     * {@code .trash/<id>/.slug} names the batch it came from, {@code .trash/<id>/items/} holds the files.
+     */
+    private final Path trash;
+
+    static final java.time.Duration TRASH_KEEP = java.time.Duration.ofDays(7);
+
     public MediaController(
             @Value("${app.media.dir:./media}") String dir,
             @Value("${spring.servlet.multipart.location:}") String spoolDir)
@@ -86,6 +96,9 @@ public class MediaController {
         this.parts = spool.resolve("parts");
         Files.createDirectories(this.parts);
         this.thumbs = new Thumbnails(this.dir.resolve(THUMB_DIR));
+        this.trash = this.dir.resolve(".trash");
+        Files.createDirectories(this.trash);
+        sweepTrash();
         log.info("media library at {}", this.dir);
     }
 
@@ -266,24 +279,19 @@ public class MediaController {
         if (group == null || !Files.isDirectory(group)) return ResponseEntity.notFound().build();
         int n = 0;
         try (var s = Files.list(group)) {
-            for (Path p : s.toList()) {
-                if (!Files.isRegularFile(p)) continue;
-                Files.delete(p);
-                // Count what the caller could see, so the reported number matches the batch size
-                // they were shown — the .label sidecar is bookkeeping, not one of their files.
-                if (!p.getFileName().toString().startsWith(".")) n++;
-            }
+            // Count what the caller could see, so the reported number matches the batch size they
+            // were shown: the .label sidecar is bookkeeping, not one of their files.
+            for (Path p : s.toList()) if (Files.isRegularFile(p) && !p.getFileName().toString().startsWith(".")) n++;
         }
-        // A subdirectory would have survived the loop, so deleting the group itself is allowed to
-        // fail rather than being forced.
-        try {
-            Files.delete(group);
-        } catch (IOException e) {
-            log.warn("group {} not empty after delete: {}", slug, e.toString());
+        String undo;
+        synchronized (this) {
+            Path into = newTrashEntry(slug);
+            Files.move(group, into.resolve("items"));
+            undo = into.getFileName().toString();
         }
         thumbs.forget(slug, null);
         log.info("deleted group {} ({} files)", slug, n);
-        return ResponseEntity.ok(Map.of("deleted", n));
+        return ResponseEntity.ok(Map.of("deleted", n, "undo", undo));
     }
 
     /** Resolves a group directory, refusing anything that is not a direct child of the library. */
@@ -431,15 +439,90 @@ public class MediaController {
 
     @RequiresPrivilege("media:edit")
     @DeleteMapping({"/api/media/{slug}/{name}", "/api/media/{name}"})
-    public ResponseEntity<Void> delete(
+    public ResponseEntity<?> delete(
             @PathVariable(required = false) String slug, @PathVariable String name)
             throws IOException {
         Path p = resolveInsideDir(slug, name);
         if (p == null || !Files.isRegularFile(p)) return ResponseEntity.notFound().build();
-        Files.delete(p);
+        String undo;
+        synchronized (this) {
+            Path into = newTrashEntry(slug == null ? "" : slug);
+            Path items = Files.createDirectories(into.resolve("items"));
+            Files.move(p, items.resolve(p.getFileName().toString()));
+            undo = into.getFileName().toString();
+        }
         thumbs.forget(slug == null ? "" : slug, name);
         log.info("deleted {}", dir.relativize(p));
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(Map.of("undo", undo));
+    }
+
+    /** Puts a delete back: every file returns to its batch, beside anything uploaded there since. */
+    @RequiresPrivilege("media:edit")
+    @PostMapping("/api/trash/{id}/restore")
+    public ResponseEntity<?> restore(@PathVariable String id) throws IOException {
+        if (!UPLOAD_ID.matcher(id).matches()) return ResponseEntity.badRequest().build();
+        Path entry = trash.resolve(id);
+        Path items = entry.resolve("items");
+        if (!Files.isDirectory(items)) return ResponseEntity.notFound().build();
+        String slug = Files.readString(entry.resolve(".slug")).trim();
+        Path target = slug.isEmpty() ? dir : groupDir(slug);
+        if (target == null) return ResponseEntity.badRequest().build();
+        int n = 0;
+        synchronized (this) {
+            Files.createDirectories(target);
+            try (var s = Files.list(items)) {
+                for (Path f : s.toList()) {
+                    if (!Files.isRegularFile(f)) continue;
+                    String name = f.getFileName().toString();
+                    if (name.equals(LABEL_FILE)) {
+                        // A batch made again under the same name since keeps the name it has now.
+                        if (!Files.exists(target.resolve(LABEL_FILE))) Files.move(f, target.resolve(LABEL_FILE));
+                        continue;
+                    }
+                    if (name.startsWith(".")) continue;
+                    Files.move(f, uniquePath(target, name));
+                    n++;
+                }
+            }
+            org.springframework.util.FileSystemUtils.deleteRecursively(entry);
+        }
+        log.info("restored {} files into {}", n, slug.isEmpty() ? "(top level)" : slug);
+        return ResponseEntity.ok(Map.of("restored", n, "slug", slug));
+    }
+
+    private Path newTrashEntry(String slug) throws IOException {
+        sweepTrash();
+        Path into = trash.resolve(java.util.HexFormat.of().formatHex(randomBytes()));
+        Files.createDirectories(into);
+        Files.writeString(into.resolve(".slug"), slug);
+        return into;
+    }
+
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+
+    private static byte[] randomBytes() {
+        byte[] b = new byte[16];
+        RANDOM.nextBytes(b);
+        return b;
+    }
+
+    /** Deletes for good whatever has sat in the trash longer than a week. */
+    void sweepTrash() {
+        java.time.Instant cutoff = Instant.now().minus(TRASH_KEEP);
+        try (var s = Files.list(trash)) {
+            for (Path e : s.toList()) {
+                try {
+                    if (Files.getLastModifiedTime(e.resolve(".slug")).toInstant().isBefore(cutoff)) {
+                        org.springframework.util.FileSystemUtils.deleteRecursively(e);
+                        log.info("emptied trash entry {}", e.getFileName());
+                    }
+                } catch (IOException ex) {
+                    // no .slug: not one of ours, or half-written; leave it
+                }
+            }
+        } catch (IOException e) {
+            log.warn("trash sweep failed: {}", e.toString());
+        }
     }
 
     private static String probe(Path p) {

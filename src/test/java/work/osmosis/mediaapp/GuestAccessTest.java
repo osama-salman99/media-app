@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -113,6 +114,8 @@ class GuestAccessTest {
                 delete("/api/media/trip/photo.txt").cookie(viewer)
                         .header("Sec-Fetch-Site", "same-origin").accept(MediaType.APPLICATION_JSON),
                 delete("/api/media/group/trip").cookie(viewer)
+                        .header("Sec-Fetch-Site", "same-origin").accept(MediaType.APPLICATION_JSON),
+                post("/api/trash/0123456789abcdef0123456789abcdef/restore").cookie(viewer)
                         .header("Sec-Fetch-Site", "same-origin").accept(MediaType.APPLICATION_JSON)};
         for (RequestBuilder change : changes) {
             mvc.perform(change)

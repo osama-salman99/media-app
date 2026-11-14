@@ -49,7 +49,7 @@ class OwnerWithoutLookupTest {
         mvc.perform(get("/api/media/owner-lookup-down/owner.txt").cookie(TestCookies.owner()))
                 .andExpect(status().isOk()).andExpect(content().string("hello"));
         mvc.perform(delete("/api/media/owner-lookup-down/owner.txt").cookie(TestCookies.owner()))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk());
     }
 
     @Test

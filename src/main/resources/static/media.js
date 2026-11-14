@@ -80,16 +80,47 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   // Library messages (deleted, renamed, failed): on a phone the status line is inside the closed upload
-  // sheet, so they also show for a moment above the Add button.
+  // sheet, so they also show for a moment above the Add button. A delete brings an Undo button, on
+  // every screen, for long enough to reach it: the file waits a week in the trash either way.
   var toastTimer = 0;
-  function tell(msg, kind) {
+  function tell(msg, kind, undo) {
     say(msg, kind);
     var t = $('toast');
-    if (!msg || els.uploader.classList.contains('open') || !matchMedia('(max-width: 919px)').matches) return;
-    t.textContent = msg;
-    t.className = 'toast show' + (kind ? ' ' + kind : '');
+    if (!msg) return;
+    if (!undo && (els.uploader.classList.contains('open') || !matchMedia('(max-width: 919px)').matches)) return;
+    t.textContent = '';
+    var text = document.createElement('span');
+    text.textContent = msg;
+    t.appendChild(text);
+    if (undo) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'toast-undo'; b.textContent = 'Undo';
+      b.addEventListener('click', function () { hideToast(); undo(); });
+      t.appendChild(b);
+    }
+    t.className = 'toast show' + (kind ? ' ' + kind : '') + (undo ? ' act' : '');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.className = 'toast' + (kind ? ' ' + kind : ''); }, kind === 'err' ? 4000 : 2400);
+    toastTimer = setTimeout(hideToast, undo ? 7000 : kind === 'err' ? 4000 : 2400);
+  }
+  function hideToast() {
+    clearTimeout(toastTimer);
+    var t = $('toast');
+    t.className = t.className.replace(/ show| act/g, '');
+  }
+
+  // Puts a delete back from the trash.
+  function undoer(r) {
+    return r.json().catch(function () { return {}; }).then(function (d) {
+      if (!d.undo) return null;
+      return function () {
+        fetch('/api/trash/' + encodeURIComponent(d.undo) + '/restore', { method: 'POST', credentials: 'same-origin' })
+          .then(function (x) {
+            if (!x.ok) { tell('Undo failed (' + x.status + ').', 'err'); return; }
+            tell('Put back.');
+            refresh();
+          });
+      };
+    });
   }
 
   function say(msg, kind) {
@@ -540,11 +571,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   $('page').addEventListener('scroll', closeMenu, { passive: true });
   window.addEventListener('resize', closeMenu);
 
+  // No "are you sure?": the file goes to the trash and the message that follows has Undo.
   function deleteFile(g, f, then) {
-    if (!confirm('Delete ' + f.name + '? This cannot be undone.')) return;
     fetch(url(g, f.name), { method: 'DELETE', credentials: 'same-origin' }).then(function (r) {
       if (!r.ok) { tell('Delete failed (' + r.status + ').', 'err'); return; }
-      tell('Deleted ' + f.name + '.');
+      undoer(r).then(function (undo) { tell('Deleted ' + f.name + '.', '', undo); });
       if (then) then();
       refresh();
     });
@@ -566,18 +597,13 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   function deleteGroup(g) {
     if (!g.slug) { tell('Unnamed files can only be deleted one by one.', 'err'); return; }
-    // Two steps on purpose: this is the one control on the page that can destroy a hundred
-    // originals in a single click.
-    if (!confirm('Delete "' + g.label + '" (' + plural(g.count, 'file') + ')? This cannot be undone.')) return;
-    if (prompt('Type the batch name to confirm:', '') !== g.label) {
-      tell('Not deleted.');
-      return;
-    }
+    // One question still, because a whole batch goes at once; Undo follows as for a single file.
+    if (!confirm('Delete "' + g.label + '" (' + plural(g.count, 'file') + ')?')) return;
     fetch('/api/media/group/' + encodeURIComponent(g.slug), {
       method: 'DELETE', credentials: 'same-origin'
     }).then(function (r) {
       if (!r.ok) { tell('Delete failed (' + r.status + ').', 'err'); return; }
-      tell('Deleted.');
+      undoer(r).then(function (undo) { tell('Deleted "' + g.label + '".', '', undo); });
       refresh();
     });
   }

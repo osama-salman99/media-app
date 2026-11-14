@@ -16,6 +16,12 @@ than a sub-page of another app.
 - **The library is pictures, edge to edge.** Photos and videos show no names (the viewer
   does); documents keep theirs in the tile. One file is deleted from the viewer; renaming
   or deleting a whole batch sits behind the round button at the end of its heading.
+- **Deletes can be undone.** A delete moves the file (or the whole batch) into a hidden
+  `.trash` folder inside the library, and the message that follows has an **Undo** button
+  (`POST /api/trash/{id}/restore`, needs `media:edit`). A single file goes without an
+  "are you sure?"; a whole batch still asks once. Undo puts files back beside anything uploaded
+  since, never over it. The trash empties itself after 7 days (checked at start-up and on every
+  delete), so a delete frees its disk space a week later.
 - **Everything is behind the osmosis SSO wall.** `osmosis.auth.public-paths` is empty, so
   auth-core's default-DENY chain walls every route; only its fleet-wide exemptions
   (`/version`, `/actuator/**`, the icons) answer unauthenticated. The wall comes from
