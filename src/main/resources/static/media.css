@@ -552,70 +552,66 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
    a page like this, and a wall of nested glass reads as clutter besides. */
 .group + .group { margin-top: 6px; border-top: 1px solid rgba(var(--lift),.07); padding-top: 16px; }
 
-.head { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-bottom: 11px; }
+.head { display: flex; align-items: center; gap: 4px; margin: -6px 0 8px; }
 
-.twist {
-  width: 24px; height: 24px; flex: none;
-  border: none; border-radius: 8px; background: none; cursor: pointer;
-  color: var(--soft); font-size: 10px; line-height: 1;
-  transition: transform 200ms cubic-bezier(.2,.8,.3,1), color 180ms ease, background 180ms ease;
+/* The batch name is the fold toggle, a full-height row so it is easy to hit. */
+.fold {
+  flex: 1 1 auto; min-width: 0; min-height: 44px;
+  display: flex; align-items: center; gap: 8px;
+  margin-left: -8px; padding: 0 8px; border: 0; border-radius: 12px;
+  background: none; color: var(--text); font-family: inherit; text-align: left;
+  cursor: pointer; touch-action: manipulation;
+  transition: background 180ms ease;
 }
-.twist:focus-visible { color: var(--text); background: rgba(var(--lift),.06); outline: none; }
+.chev {
+  flex: none; width: 9px; height: 9px; margin-top: -3px;
+  border-right: 2px solid var(--soft); border-bottom: 2px solid var(--soft);
+  transform: rotate(45deg);
+  transition: transform 200ms cubic-bezier(.2,.8,.3,1);
+}
+.fold.closed .chev { transform: rotate(-45deg); margin-top: 0; }
+.fold .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fold:focus-visible { background: rgba(var(--lift),.06); outline: none; }
 @media (hover: hover) and (pointer: fine) {
-    .twist:hover { color: var(--text); background: rgba(var(--lift),.06); outline: none; }
+  .fold:hover { background: rgba(var(--lift),.05); }
+  .more:hover { color: var(--text); background: rgba(var(--lift),.07); }
+  .menu-item:hover { background: rgba(var(--lift),.07); }
 }
-.twist:active { color: var(--text); background: rgba(var(--lift),.06); outline: none; transition-duration: 60ms; }
-.twist.closed { transform: rotate(-90deg); }
+.fold:active { background: rgba(var(--lift),.07); transition-duration: 60ms; }
 
 .head .name { font-size: 17px; font-weight: 800; letter-spacing: -.025em; }
 
-.acts { display: flex; align-items: center; gap: 9px; }
-
-/* Outlined at rest, so the two actions read as buttons rather than stray words under the name. */
-.gbtn {
-  border: 1px solid rgba(var(--lift),.12); border-radius: 9px;
-  padding: 4px 9px; background: rgba(var(--lift),.035); cursor: pointer;
-  font-family: inherit; font-size: 11px; font-weight: 500;
+.more {
+  flex: none; width: 44px; height: 44px; margin-right: -8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 50%; background: none; cursor: pointer; touch-action: manipulation;
   color: var(--soft);
-  transition: color 180ms ease, background 180ms ease, border-color 180ms ease;
+  transition: color 180ms ease, background 180ms ease;
 }
-.gbtn:focus-visible {
-  color: var(--text); background: rgba(var(--lift),.07);
-  border-color: rgba(var(--lift),.12); outline: none;
+.more svg { width: 22px; height: 22px; fill: currentColor; }
+.more:focus-visible, .more[aria-expanded="true"] { color: var(--text); background: rgba(var(--lift),.08); outline: none; }
+.more:active { color: var(--text); background: rgba(var(--lift),.1); transition-duration: 60ms; }
+
+.menu {
+  position: fixed; z-index: 7; min-width: 190px; padding: 6px;
+  border-radius: 16px; background: var(--menu-solid);
+  border: 1px solid rgba(var(--lift),.12);
+  box-shadow: 0 18px 40px -10px rgba(0,0,0,.55);
+  animation: vfade 140ms ease;
 }
-@media (hover: hover) and (pointer: fine) {
-    .gbtn:hover {
-      color: var(--text); background: rgba(var(--lift),.07);
-      border-color: rgba(var(--lift),.12); outline: none;
-    }
+.menu-item {
+  display: block; width: 100%; min-height: 44px; padding: 0 14px;
+  border: 0; border-radius: 11px; background: none; text-align: left;
+  font-family: inherit; font-size: 16px; font-weight: 500; color: var(--text);
+  cursor: pointer; touch-action: manipulation;
 }
-.gbtn:active {
-  color: var(--text); background: rgba(var(--lift),.07);
-  border-color: rgba(var(--lift),.12); outline: none;
-    transition-duration: 60ms;
-}
-.gbtn.danger:focus-visible {
-  color: var(--ember);
-  background: color-mix(in srgb, var(--ember) 14%, transparent);
-  border-color: color-mix(in srgb, var(--ember) 30%, transparent);
-}
-@media (hover: hover) and (pointer: fine) {
-    .gbtn.danger:hover {
-      color: var(--ember);
-      background: color-mix(in srgb, var(--ember) 14%, transparent);
-      border-color: color-mix(in srgb, var(--ember) 30%, transparent);
-    }
-}
-.gbtn.danger:active {
-  color: var(--ember);
-  background: color-mix(in srgb, var(--ember) 14%, transparent);
-  border-color: color-mix(in srgb, var(--ember) 30%, transparent);
-    transition-duration: 60ms;
-}
+.menu-item.danger { color: var(--ember); }
+.menu-item:focus-visible { background: rgba(var(--lift),.08); outline: none; }
+.menu-item:active { background: rgba(var(--lift),.1); transition-duration: 60ms; }
 
 /* The batch's size sits in one quiet tag beside its name, rather than loose figures at the edge. */
 .count {
-  margin-left: auto; padding: 2px 8px; border-radius: 6px;
+  flex: none; padding: 2px 8px; border-radius: 6px;
   background: rgba(var(--lift),.06);
   font-size: 11.5px; font-weight: 400; color: var(--soft);
   white-space: nowrap; font-variant-numeric: tabular-nums;
@@ -624,47 +620,29 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 #totals span + span { margin-left: .9em; }
 #upload span + span { margin-left: .5em; font-weight: 300; opacity: .75; }
 
+/* Edge to edge in tight rows, like the phone's own photo library: the pictures are the page. */
 .grid {
-  display: grid; gap: 10px;
+  display: grid; gap: 3px;
   grid-template-columns: repeat(auto-fill, minmax(clamp(104px, 15vw, 158px), 1fr));
 }
 
-.card { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-
 .shot {
   position: relative; overflow: hidden;
-  aspect-ratio: 1 / 1; width: 100%;
+  aspect-ratio: 1 / 1; width: 100%; min-width: 0;
   padding: 0; cursor: pointer;
-  border-radius: 14px;
-  border: 1px solid rgba(var(--lift),.10);
+  border-radius: 6px;
+  border: 0;
   background: var(--glass-lo);
-  display: flex; align-items: center; justify-content: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   touch-action: manipulation;
-  transition: border-color 260ms ease, transform 260ms cubic-bezier(.2,.8,.3,1), box-shadow 260ms ease;
+  transition: filter 200ms ease, transform 200ms cubic-bezier(.2,.8,.3,1), box-shadow 200ms ease;
 }
 .shot img, .shot video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.shot:focus-visible {
-  border-color: color-mix(in srgb, var(--amber) 60%, transparent);
-  box-shadow: 0 10px 30px var(--shadow);
-  transform: translateY(-2px);
-  outline: none;
-}
+.shot:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; z-index: 1; }
 @media (hover: hover) and (pointer: fine) {
-    .shot:hover {
-      border-color: color-mix(in srgb, var(--amber) 60%, transparent);
-      box-shadow: 0 10px 30px var(--shadow);
-      transform: translateY(-2px);
-      outline: none;
-    }
+  .shot:hover { filter: brightness(1.08); box-shadow: 0 10px 30px var(--shadow); }
 }
-.shot:active {
-  border-color: color-mix(in srgb, var(--amber) 60%, transparent);
-  box-shadow: 0 10px 30px var(--shadow);
-  transform: translateY(-2px);
-  outline: none;
-    transition-duration: 60ms;
-}
-.shot:active { transform: scale(.985); transition-duration: 90ms; }
+.shot:active { filter: brightness(.85); transition-duration: 60ms; }
 
 .play {
   position: absolute; left: 8px; bottom: 8px;
@@ -683,40 +661,12 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   color: var(--amber-ink);
 }
 
-/* No inset: the file name starts exactly where its picture starts, so the names
-   run down the grid as one straight column rather than fifteen near-misses. */
-.meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.nm {
-  flex: 1; min-width: 0;
-  font-size: 11.5px; font-weight: 500; color: var(--soft);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.del {
-  flex: none;
-  width: 24px; height: 24px;
-  display: flex; align-items: center; justify-content: center;
-  border: none; border-radius: 50%; background: none; cursor: pointer;
-  font-family: inherit; font-size: 15px; line-height: 1; color: var(--soft);
-  opacity: .5;
-  transition: opacity 180ms ease, color 180ms ease, background 180ms ease;
-}
-.del:focus-visible {
-  opacity: 1; color: var(--ember);
-  background: color-mix(in srgb, var(--ember) 14%, transparent);
-  outline: none;
-}
-@media (hover: hover) and (pointer: fine) {
-    .del:hover {
-      opacity: 1; color: var(--ember);
-      background: color-mix(in srgb, var(--ember) 14%, transparent);
-      outline: none;
-    }
-}
-.del:active {
-  opacity: 1; color: var(--ember);
-  background: color-mix(in srgb, var(--ember) 14%, transparent);
-  outline: none;
-    transition-duration: 60ms;
+/* A document's tile carries its name: there is no picture to tell two apart. */
+.doc-name {
+  max-width: 100%; padding: 0 10px;
+  font-size: 12px; font-weight: 500; line-height: 1.3; color: var(--soft);
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  word-break: break-word;
 }
 
 .empty {
@@ -926,8 +876,6 @@ footer {
   /* Touch: delete is the one thing here that destroys an original, so on a phone
      it must be legible rather than a ghost waiting for a pointer — and big
      enough to hit on purpose but not by accident. */
-  .del { opacity: .85; width: 30px; height: 30px; }
-  .gbtn { padding: 7px 11px; }
 }
 
 /* ── phone geometry ──────────────────────────────────────────────────────── */
@@ -939,18 +887,14 @@ footer {
   #sort { padding-right: 30px; padding-left: 11px; }
   footer { flex-direction: column; gap: 4px; }
   .viewer-nav { width: 44px; height: 44px; font-size: 23px; }
-  /* A batch heading is too wide for one phone line, and left alone it breaks in
-     the worst place — the file count stranded on a line of its own. Read the
-     batch first (name and size together), then the things you can do to it. */
-  .head .name { flex: 1 1 auto; }
-  .count { order: 1; }
-  .acts { order: 2; flex-basis: 100%; }
+  /* One line per heading: the name gives way first, the size tag keeps only its file count. */
+  .count span + span { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .field { animation: none; }
   .viewer { animation: none; }
-  .go, .shot, .twist { transition: background 220ms ease, border-color 220ms ease, color 180ms ease; }
+  .go, .shot, .fold { transition: background 220ms ease, border-color 220ms ease, color 180ms ease; }
   .go:focus-visible,
   .go:active,
   .shot:focus-visible,
@@ -959,7 +903,6 @@ footer {
       .go:hover,
       .shot:hover { transform: none; }
   }
-  .twist.closed { transform: rotate(-90deg); }
 }
 
 

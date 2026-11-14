@@ -413,47 +413,38 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var head = document.createElement('div');
       head.className = 'head';
 
+      // The whole name is the fold toggle: a 44pt row to the thumb, not a 24px triangle.
       var tw = document.createElement('button');
       tw.type = 'button';
-      tw.className = 'twist' + (collapsed[key] ? ' closed' : '');
-      tw.textContent = '▼';
-      tw.setAttribute('aria-label', (collapsed[key] ? 'Expand ' : 'Collapse ') + g.label);
+      tw.className = 'fold' + (collapsed[key] ? ' closed' : '');
+      tw.setAttribute('aria-expanded', collapsed[key] ? 'false' : 'true');
       tw.onclick = function () { collapsed[key] = !collapsed[key]; render(); };
-
+      var chev = document.createElement('span');
+      chev.className = 'chev';
+      chev.setAttribute('aria-hidden', 'true');
       var nm = document.createElement('span');
       nm.className = 'name';
       nm.textContent = g.label;
-
-      var ren = document.createElement('button');
-      ren.type = 'button';
-      ren.className = 'gbtn';
-      ren.textContent = 'Rename';
-      ren.setAttribute('aria-label', 'Rename ' + g.label);
-      ren.onclick = function () { rename(g); };
-
-      var dl = document.createElement('button');
-      dl.type = 'button';
-      dl.className = 'gbtn danger';
-      dl.textContent = 'Delete';
-      dl.setAttribute('aria-label', 'Delete batch ' + g.label);
-      dl.onclick = function () { deleteGroup(g); };
+      tw.appendChild(chev);
+      tw.appendChild(nm);
 
       var ct = document.createElement('span');
       ct.className = 'count';
       parts(ct, [plural(g.count, 'file'), bytes(g.bytes), g.modified ? ago(g.modified) : null]);
 
-      // The two actions travel together, so a heading too wide for a phone always
-      // breaks in the same place — the batch and its size on one line, the things
-      // you can do to it on the next — instead of stranding one button.
-      var acts = document.createElement('div');
-      acts.className = 'acts';
-      acts.appendChild(ren);
-      acts.appendChild(dl);
+      // Rename and Delete batch are rare, so they wait behind one button instead of sitting on every heading.
+      var more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'more';
+      more.setAttribute('aria-label', 'Batch actions for ' + g.label);
+      more.setAttribute('aria-haspopup', 'menu');
+      more.setAttribute('aria-expanded', 'false');
+      more.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>';
+      more.onclick = function (e) { e.stopPropagation(); openMenu(more, g); };
 
       head.appendChild(tw);
-      head.appendChild(nm);
-      head.appendChild(acts);
       head.appendChild(ct);
+      head.appendChild(more);
       sec.appendChild(head);
 
       if (!collapsed[key]) {
@@ -468,9 +459,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   function card(g, f, index) {
     var href = url(g, f.name);
-    var card = document.createElement('div');
-    card.className = 'card';
-
     var shot = document.createElement('button');
     shot.type = 'button';
     shot.className = 'shot';
@@ -502,28 +490,55 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       doc.className = 'doc';
       doc.textContent = ext(f.name);
       shot.appendChild(doc);
+      // Without a picture the name is the only way to tell two documents apart.
+      var dn = document.createElement('span');
+      dn.className = 'doc-name';
+      dn.textContent = f.name;
+      shot.appendChild(dn);
     }
 
-    var meta = document.createElement('div');
-    meta.className = 'meta';
-    var nm = document.createElement('span');
-    nm.className = 'nm';
-    nm.textContent = f.name;
-    nm.title = f.name + ' (' + bytes(f.size) + ')';
-    var del = document.createElement('button');
-    del.type = 'button';
-    del.className = 'del';
-    del.innerHTML = '&times;';
-    del.title = 'Delete ' + f.name;
-    del.setAttribute('aria-label', 'Delete ' + f.name);
-    del.onclick = function () { deleteFile(g, f); };
-    meta.appendChild(nm);
-    meta.appendChild(del);
-
-    card.appendChild(shot);
-    card.appendChild(meta);
-    return card;
+    shot.title = f.name + ' (' + bytes(f.size) + ')';
+    return shot;
   }
+
+  /* ── the batch menu ────────────────────────────────────────────────────── */
+
+  var menu = null;
+  function closeMenu() {
+    if (!menu) return;
+    menu.el.remove();
+    menu.from.setAttribute('aria-expanded', 'false');
+    menu = null;
+  }
+  function openMenu(from, g) {
+    var again = menu && menu.from === from;
+    closeMenu();
+    if (again) return;
+    var el = document.createElement('div');
+    el.className = 'menu';
+    el.setAttribute('role', 'menu');
+    function item(text, cls, fn) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'menu-item' + (cls ? ' ' + cls : '');
+      b.setAttribute('role', 'menuitem');
+      b.textContent = text;
+      b.onclick = function () { closeMenu(); fn(); };
+      el.appendChild(b);
+    }
+    item('Rename batch', '', function () { rename(g); });
+    if (g.slug) item('Delete batch', 'danger', function () { deleteGroup(g); });
+    document.body.appendChild(el);
+    var r = from.getBoundingClientRect(), h = el.offsetHeight, w = el.offsetWidth;
+    var top = r.bottom + 6 + h > window.innerHeight - 16 ? r.top - 6 - h : r.bottom + 6;
+    el.style.top = Math.max(8, top) + 'px';
+    el.style.left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + 'px';
+    from.setAttribute('aria-expanded', 'true');
+    menu = { el: el, from: from };
+  }
+  document.addEventListener('click', function (e) { if (menu && !menu.el.contains(e.target)) closeMenu(); });
+  $('page').addEventListener('scroll', closeMenu, { passive: true });
+  window.addEventListener('resize', closeMenu);
 
   function deleteFile(g, f, then) {
     if (!confirm('Delete ' + f.name + '? This cannot be undone.')) return;
@@ -819,7 +834,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   });
 
   document.addEventListener('keydown', function (e) {
-    if (!view) { if (e.key === 'Escape') closeSheet(); return; }
+    if (!view) { if (e.key === 'Escape') { closeMenu(); closeSheet(); } return; }
     if (e.key === 'Escape') closeViewer();
     else if (e.key === 'ArrowLeft') step(-1);
     else if (e.key === 'ArrowRight') step(1);

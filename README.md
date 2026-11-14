@@ -13,6 +13,9 @@ than a sub-page of another app.
   bottom, which opens the photo picker straight away and then a sheet with the batch name, the
   chosen files and Upload; the sheet closes itself once they are up. On a wide screen the same
   panel sits in the left column instead.
+- **The library is pictures, edge to edge.** Photos and videos show no names (the viewer
+  does); documents keep theirs in the tile. One file is deleted from the viewer; renaming
+  or deleting a whole batch sits behind the round button at the end of its heading.
 - **Everything is behind the osmosis SSO wall.** `osmosis.auth.public-paths` is empty, so
   auth-core's default-DENY chain walls every route; only its fleet-wide exemptions
   (`/version`, `/actuator/**`, the icons) answer unauthenticated. The wall comes from
