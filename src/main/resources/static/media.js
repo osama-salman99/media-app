@@ -24,6 +24,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     viewer: $('viewer'), viewerStage: $('viewerStage'), viewerName: $('viewerName'),
     viewerPos: $('viewerPos'), viewerDl: $('viewerDl'), viewerGlow: $('viewerGlow'),
     viewerPrev: $('viewerPrev'), viewerNext: $('viewerNext'), viewerClose: $('viewerClose'),
+    viewerDel: $('viewerDel'), viewerDlText: $('viewerDlText'),
     field: $('field')
   };
   var fill = els.bar.firstElementChild;
@@ -495,20 +496,23 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     del.innerHTML = '&times;';
     del.title = 'Delete ' + f.name;
     del.setAttribute('aria-label', 'Delete ' + f.name);
-    del.onclick = function () {
-      if (!confirm('Delete ' + f.name + '? This cannot be undone.')) return;
-      fetch(href, { method: 'DELETE', credentials: 'same-origin' }).then(function (r) {
-        if (!r.ok) { say('Delete failed (' + r.status + ').', 'err'); return; }
-        say('Deleted ' + f.name + '.');
-        refresh();
-      });
-    };
+    del.onclick = function () { deleteFile(g, f); };
     meta.appendChild(nm);
     meta.appendChild(del);
 
     card.appendChild(shot);
     card.appendChild(meta);
     return card;
+  }
+
+  function deleteFile(g, f, then) {
+    if (!confirm('Delete ' + f.name + '? This cannot be undone.')) return;
+    fetch(url(g, f.name), { method: 'DELETE', credentials: 'same-origin' }).then(function (r) {
+      if (!r.ok) { say('Delete failed (' + r.status + ').', 'err'); return; }
+      say('Deleted ' + f.name + '.');
+      if (then) then();
+      refresh();
+    });
   }
 
   function rename(g) {
@@ -581,6 +585,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     els.viewer.hidden = true;
     els.viewerStage.innerHTML = ''; // stops a playing video dead
     els.viewerGlow.style.backgroundImage = '';
+    els.viewerStage.style.transform = '';
+    els.viewer.style.removeProperty('--drag-fade');
     document.body.style.overflow = '';
     view = null;
   }
@@ -588,9 +594,87 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function step(d) {
     if (!view) return;
     var files = view.group.files;
+    if (files.length < 2) return;
     view.index = (view.index + d + files.length) % files.length;
     drawViewer();
+    // The next picture slides in from the side it was swiped from.
+    var st = els.viewerStage;
+    st.style.transition = 'none';
+    st.style.transform = 'translateX(' + (d > 0 ? 36 : -36) + 'px)';
+    st.style.opacity = '0';
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        st.style.transition = '';
+        st.style.transform = '';
+        st.style.opacity = '';
+      });
+    });
   }
+
+  // Delete from the viewer, then show the next file in the batch (or close on the last one).
+  function deleteShown() {
+    if (!view) return;
+    var g = view.group, f = g.files[view.index];
+    deleteFile(g, f, function () {
+      if (!view || view.group !== g) return;
+      g.files.splice(view.index, 1);
+      if (!g.files.length) { closeViewer(); return; }
+      if (view.index >= g.files.length) view.index = 0;
+      drawViewer();
+    });
+  }
+
+  /* Swipe left or right for the next file, down to put the viewer away: what every phone's
+     photo viewer does, so a thumb never has to reach for the arrows. Two fingers are left
+     to the browser, so a document can still be pinched up to read. */
+  var drag = null, swiped = 0;
+  function dragReset(animate) {
+    var st = els.viewerStage;
+    st.style.transition = animate ? '' : 'none';
+    st.style.transform = '';
+    els.viewer.style.removeProperty('--drag-fade');
+  }
+  els.viewer.addEventListener('pointerdown', function (e) {
+    if (!view || e.pointerType === 'mouse' || !e.isPrimary) return;
+    if (e.target.closest('button, a, .viewer-bar, .viewer-tools')) return;
+    // The bottom of a video is its scrubber; leave it to the video.
+    if (e.target.tagName === 'VIDEO') {
+      var box = e.target.getBoundingClientRect();
+      if (e.clientY > box.bottom - 64) return;
+    }
+    if (window.visualViewport && window.visualViewport.scale > 1.01) return; // zoomed in: panning
+    drag = { x: e.clientX, y: e.clientY, dx: 0, dy: 0, axis: null };
+  });
+  els.viewer.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    drag.dx = e.clientX - drag.x;
+    drag.dy = e.clientY - drag.y;
+    if (!drag.axis) {
+      if (Math.abs(drag.dx) < 10 && Math.abs(drag.dy) < 10) return;
+      drag.axis = Math.abs(drag.dx) > Math.abs(drag.dy) ? 'x' : 'y';
+    }
+    var st = els.viewerStage;
+    st.style.transition = 'none';
+    if (drag.axis === 'x') {
+      st.style.transform = 'translateX(' + drag.dx + 'px)';
+    } else {
+      var down = Math.max(0, drag.dy);
+      st.style.transform = 'translateY(' + down + 'px) scale(' + Math.max(.82, 1 - down / 1400) + ')';
+      els.viewer.style.setProperty('--drag-fade', Math.max(.25, 1 - down / 420));
+    }
+  });
+  function dragEnd(e) {
+    if (!drag) return;
+    var d = drag; drag = null;
+    if (d.axis) swiped = Date.now();
+    if (e.type === 'pointercancel') { dragReset(true); return; }
+    if (d.axis === 'x' && Math.abs(d.dx) > 56) { dragReset(false); step(d.dx < 0 ? 1 : -1); return; }
+    if (d.axis === 'y' && d.dy > 110) { dragReset(false); closeViewer(); return; }
+    dragReset(true);
+  }
+  els.viewer.addEventListener('pointerup', dragEnd);
+  els.viewer.addEventListener('pointercancel', dragEnd);
+
 
   function drawViewer() {
     var g = view.group, f = g.files[view.index], href = url(g, f.name);
@@ -598,7 +682,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     parts(els.viewerName, [f.name, bytes(f.size)]);
     els.viewerPos.textContent = (view.index + 1) + ' / ' + g.files.length;
     els.viewerDl.href = url(g, f.name, true);
-    els.viewerDl.textContent = 'Download';
+    els.viewerDlText.textContent = 'Download';
 
     // The picture lights the room it is being looked at in: the same file, blown
     // up and blurred behind itself. The thumbnail does that job as well as the
@@ -632,8 +716,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     }
 
     var single = g.files.length < 2;
-    els.viewerPrev.style.display = single ? 'none' : '';
-    els.viewerNext.style.display = single ? 'none' : '';
+    els.viewerPrev.hidden = single;
+    els.viewerNext.hidden = single;
   }
 
   /* ── wiring ────────────────────────────────────────────────────────────── */
@@ -660,9 +744,12 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   });
 
   els.viewerClose.onclick = closeViewer;
+  els.viewerDel.onclick = deleteShown;
   els.viewerPrev.onclick = function () { step(-1); };
   els.viewerNext.onclick = function () { step(1); };
   els.viewer.addEventListener('click', function (e) {
+    // A tap on the dark area closes; the end of a swipe that lands there does not.
+    if (Date.now() - swiped < 400) return;
     if (e.target === els.viewer || e.target === els.viewerStage) closeViewer();
   });
 
@@ -682,9 +769,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   function share(file) {
     navigator.share({ files: [file] }).then(function () {
-      els.viewerDl.textContent = 'Download';
+      els.viewerDlText.textContent = 'Download';
     }, function (err) {
-      els.viewerDl.textContent = err && err.name === 'NotAllowedError' ? 'Save' : 'Download';
+      els.viewerDlText.textContent = err && err.name === 'NotAllowedError' ? 'Save' : 'Download';
     });
   }
 
@@ -693,7 +780,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     e.preventDefault();
     var href = els.viewerDl.href, name = view.group.files[view.index].name;
     if (fetched && fetched.href === href) { share(fetched.file); return; }
-    els.viewerDl.textContent = 'Loading';
+    els.viewerDlText.textContent = 'Loading';
     fetch(href, { credentials: 'same-origin' }).then(function (r) {
       if (!r.ok) throw new Error(r.status);
       return r.blob();
@@ -704,7 +791,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       fetched = { href: href, file: file };
       share(file);
     }).catch(function () {
-      if (els.viewerDl.href === href) els.viewerDl.textContent = 'Failed';
+      if (els.viewerDl.href === href) els.viewerDlText.textContent = 'Failed';
     });
   });
 

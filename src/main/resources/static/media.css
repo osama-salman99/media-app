@@ -676,10 +676,12 @@ footer {
      on the window puts everything a little high, because the bar only takes
      space from the top. */
   --bar: calc(58px + env(safe-area-inset-top));
+  /* --tools: room kept under the picture for the Download / Delete bar. */
+  --tools: calc(82px + env(safe-area-inset-bottom));
   padding:
-    calc(var(--bar) + 18px)
+    calc(var(--bar) + 10px)
     calc(14px + env(safe-area-inset-right))
-    calc(18px + env(safe-area-inset-bottom))
+    var(--tools)
     calc(14px + env(safe-area-inset-left));
   animation: vfade 200ms ease;
 }
@@ -712,10 +714,49 @@ footer {
 .viewer-name span + span { flex: none; font-weight: 300; color: var(--soft); }
 .viewer-pos { flex: none; font-size: 12px; font-weight: 300; color: var(--soft); }
 
+/* Icon buttons: 44pt to the finger, whatever the drawing inside. */
+.viewer-icon, .viewer-tool {
+  flex: none; cursor: pointer; touch-action: manipulation;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: inherit; color: var(--text); text-decoration: none;
+  transition: background 200ms ease, border-color 200ms ease;
+}
+.viewer-icon svg, .viewer-tool svg {
+  width: 22px; height: 22px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+}
+.viewer-icon {
+  width: 44px; height: 44px; margin: -4px -6px -4px 0; border-radius: 50%;
+  background: rgba(var(--lift),.07);
+  border: 1px solid rgba(var(--lift),.14);
+}
+.viewer-tools {
+  position: absolute; z-index: 1; left: 50%; transform: translateX(-50%);
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: flex; gap: 4px; padding: 4px;
+  border-radius: 999px;
+  background: rgba(var(--lift),.08);
+  border: 1px solid rgba(var(--lift),.14);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
+.viewer-tool {
+  min-width: 44px; height: 46px; padding: 0 18px; border-radius: 999px; border: 0;
+  background: transparent;
+  font-size: 15px; font-weight: 600;
+}
+.viewer-tool.danger { color: var(--ember); }
+.viewer-icon:focus-visible, .viewer-tool:focus-visible {
+  background: rgba(var(--lift),.13); outline: 2px solid color-mix(in srgb, var(--amber) 70%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .viewer-icon:hover, .viewer-tool:hover { background: rgba(var(--lift),.13); }
+}
+.viewer-icon:active, .viewer-tool:active { background: rgba(var(--lift),.16); transition-duration: 60ms; }
+
 .viewer-btn {
   flex: none;
   display: inline-flex; align-items: center;
-  height: 34px; padding: 0 13px;
+  height: 44px; padding: 0 16px;
   border-radius: 11px; text-decoration: none; cursor: pointer;
   font-family: inherit; font-size: 12.5px; font-weight: 500;
   color: var(--text);
@@ -743,7 +784,7 @@ footer {
 }
 
 .viewer-nav {
-  position: absolute; top: calc(var(--bar) + (100% - var(--bar)) / 2);
+  position: absolute; top: calc(var(--bar) + (100% - var(--bar) - var(--tools)) / 2);
   transform: translateY(-50%);
   width: 46px; height: 46px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
@@ -771,12 +812,23 @@ footer {
   outline: none;
     transition-duration: 60ms;
 }
+.viewer-nav[hidden] { display: none; }
+/* A phone swipes; the round arrows would only sit on the picture's edges. */
+@media (hover: none) { .viewer-nav { display: none; } }
 .viewer-nav.prev { left: calc(10px + env(safe-area-inset-left)); }
 .viewer-nav.next { right: calc(10px + env(safe-area-inset-right)); }
 
-.viewer-stage { max-width: 100%; max-height: 100%; display: flex; align-items: center; justify-content: center; }
+.viewer-stage {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  /* One finger is the viewer's (swipes); two stay the browser's, to pinch a document up. */
+  touch-action: pinch-zoom;
+  transition: transform 260ms cubic-bezier(.2,.8,.2,1), opacity 220ms ease;
+}
+/* While a swipe down is under way the room behind dims with it. */
+.viewer { opacity: var(--drag-fade, 1); }
 .viewer-stage img, .viewer-stage video {
-  max-width: 100%; max-height: calc(100dvh - 120px);
+  max-width: 100%; max-height: 100%; object-fit: contain;
   display: block; border-radius: 12px;
   box-shadow: 0 30px 90px rgba(0,0,0,.6);
 }
@@ -815,7 +867,7 @@ footer {
   .tools { min-width: 0; max-width: none; margin-left: 0; }
   #sort { padding-right: 30px; padding-left: 11px; }
   footer { flex-direction: column; gap: 4px; }
-  .viewer-nav { width: 42px; height: 42px; font-size: 23px; }
+  .viewer-nav { width: 44px; height: 44px; font-size: 23px; }
   /* A batch heading is too wide for one phone line, and left alone it breaks in
      the worst place — the file count stranded on a line of its own. Read the
      batch first (name and size together), then the things you can do to it. */
