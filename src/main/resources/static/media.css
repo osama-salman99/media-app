@@ -259,6 +259,10 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
     background: rgba(6,4,10,.55);
     animation: vfade 200ms ease;
   }
+  .scrim.out { animation: vout 220ms ease forwards; pointer-events: none; }
+  /* Until the script has turned it into the sheet, the panel stays out of the page, so the library
+     doesn't open lower down and then jump up. */
+  .panel.add:not(.sheet) { display: none; }
   .panel.add.sheet {
     position: fixed; z-index: 6; left: 0; right: 0; bottom: 0;
     max-height: calc(100% - 56px - env(safe-area-inset-top)); overflow-y: auto; overscroll-behavior: contain;
@@ -634,6 +638,7 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 #upload span + span { margin-left: .5em; font-weight: 300; opacity: .75; }
 
 /* Edge to edge in tight rows, like the phone's own photo library: the pictures are the page. */
+.grid[hidden] { display: none; }
 .grid {
   display: grid; gap: 3px;
   grid-template-columns: repeat(auto-fill, minmax(clamp(104px, 15vw, 158px), 1fr));
@@ -720,7 +725,9 @@ footer {
   animation: vfade 200ms ease;
 }
 .viewer[hidden] { display: none; }
+.viewer.closing { animation: vout 180ms ease forwards; pointer-events: none; }
 @keyframes vfade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vout { to { opacity: 0; } }
 
 /* The signature: the picture lights the room it is being looked at in. */
 .viewer-glow {

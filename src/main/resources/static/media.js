@@ -423,69 +423,186 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     parts(els.totals, files ? [plural(files, 'file'), bytes(size), plural(groups.length, 'batch')] : []);
   }
 
+  /* ── motion ──
+     Each tile is built once and kept, so redrawing the library (a refresh, a filter, a fold)
+     never makes a picture go blank and draw again. What changes moves: a batch opens and
+     closes by its height, a batch or file that arrives grows in, a deleted batch folds away.
+     Reduced motion: the changes just happen. */
+  var shots = new Map();    // tile element by batch and file
+  var secs = new Map();     // batch section by batch key
+  var arrivals = null;      // after a refresh: the batches and files that weren't there before
+  function still() { return matchMedia('(prefers-reduced-motion: reduce)').matches || !document.body.animate; }
+  function tileKey(g, f) { return (g.slug || 'unlabelled') + '\u0000' + f.name + '\u0000' + f.size; }
+  var EASE = 'cubic-bezier(.2,.8,.2,1)';
+  // A box opening (to its height) or closing (to nothing); then() runs when it is done.
+  function heightTo(el, open, then) {
+    var h = el.offsetHeight;
+    el.style.overflow = 'hidden';
+    var a = el.animate(open
+      ? [{ height: '0px', opacity: 0 }, { height: h + 'px', opacity: 1 }]
+      : [{ height: h + 'px' }, { height: '0px' }],   // closing clips, so what stays never dims
+      { duration: open ? 260 : 220, easing: EASE, fill: 'forwards' });
+    // Held at its end until then() has put the box in its final state, so it never flashes back.
+    a.onfinish = function () { if (then) then(); a.cancel(); };
+    a.oncancel = function () { el.style.overflow = ''; };
+    return a;
+  }
+  function gridFor(g, fresh) {
+    var grid = document.createElement('div');
+    grid.className = 'grid';
+    g.files.forEach(function (f, i) {
+      var k = tileKey(g, f), el = shots.get(k);
+      if (el) el.onclick = function () { openViewer(g, i); };
+      else {
+        el = card(g, f, i);
+        shots.set(k, el);
+      }
+      if (fresh && arrivals && arrivals.files.has(k)) fresh.push(el);
+      grid.appendChild(el);
+    });
+    return grid;
+  }
+  // Opening a batch waits a moment (a quarter second at most) for its first pictures, so it
+  // opens on pictures rather than empty tiles filling in.
+  function pictures(grid) {
+    var imgs = [].slice.call(grid.querySelectorAll('img'), 0, 12).map(function (i) {
+      i.loading = 'eager';
+      return i.decode ? i.decode().catch(function () {}) : null;
+    });
+    return Promise.race([Promise.all(imgs), new Promise(function (r) { setTimeout(r, 250); })]);
+  }
+  function fold(sec, g, key, tw) {
+    collapsed[key] = !collapsed[key];
+    tw.classList.toggle('closed', !!collapsed[key]);
+    tw.setAttribute('aria-expanded', collapsed[key] ? 'false' : 'true');
+    // A closed batch keeps its tiles (hidden), so opening it again shows its pictures at once.
+    var grid = sec.querySelector('.grid');
+    if (collapsed[key]) {
+      if (!grid) return;
+      if (still()) { grid.hidden = true; return; }
+      heightTo(grid, false, function () { if (collapsed[key]) grid.hidden = true; });
+      return;
+    }
+    if (grid) {
+      grid.getAnimations().forEach(function (a) { a.cancel(); });   // opened again mid-close
+      if (grid.hidden) { grid.hidden = false; if (!still()) heightTo(grid, true); }
+      return;
+    }
+    grid = gridFor(g);
+    if (still()) { sec.appendChild(grid); return; }
+    grid.style.display = 'none';
+    sec.appendChild(grid);
+    pictures(grid).then(function () {
+      if (!grid.isConnected || collapsed[key]) return;
+      grid.style.display = '';
+      heightTo(grid, true);
+    });
+  }
+
+
+  function section(key) {
+    var sec = document.createElement('section');
+    sec.className = 'group';
+    sec.appendChild(document.createElement('div')).className = 'head';
+    secs.set(key, sec);
+    return sec;
+  }
+  function heading(sec, g, key) {
+    var old = sec.querySelector(':scope > .head');
+    var head = document.createElement('div');
+    head.className = 'head';
+    // The whole name is the fold toggle: a 44pt row to the thumb, not a 24px triangle.
+    var tw = document.createElement('button');
+    tw.type = 'button';
+    tw.className = 'fold' + (collapsed[key] ? ' closed' : '');
+    tw.setAttribute('aria-expanded', collapsed[key] ? 'false' : 'true');
+    tw.onclick = function () { fold(sec, sec.__g, key, tw); };
+    var chev = document.createElement('span');
+    chev.className = 'chev';
+    chev.setAttribute('aria-hidden', 'true');
+    var nm = document.createElement('span');
+    nm.className = 'name';
+    nm.textContent = g.label;
+    tw.appendChild(chev);
+    tw.appendChild(nm);
+
+    var ct = document.createElement('span');
+    ct.className = 'count';
+    parts(ct, [plural(g.count, 'file'), bytes(g.bytes), g.modified ? ago(g.modified) : null]);
+
+    // Rename and Delete batch are rare, so they wait behind one button instead of sitting on every heading.
+    var more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'more';
+    more.setAttribute('aria-label', 'Batch actions for ' + g.label);
+    more.setAttribute('aria-haspopup', 'menu');
+    more.setAttribute('aria-expanded', 'false');
+    more.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>';
+    more.onclick = function (e) { e.stopPropagation(); openMenu(more, sec.__g); };
+
+    head.appendChild(tw);
+    head.appendChild(ct);
+    head.appendChild(more);
+    old.replaceWith(head);
+  }
+
   function render() {
     var shown = visibleGroups();
-    els.list.innerHTML = '';
+    var grow = [], fresh = [];
 
-    if (!groups.length) {
-      els.list.innerHTML = '<p class="empty">No files yet.</p>';
+    if (!groups.length || !shown.length) {
+      els.list.innerHTML = '<p class="empty">' + (groups.length ? 'No matches.' : 'No files yet.') + '</p>';
+      secs.clear();
       return;
     }
-    if (!shown.length) {
-      els.list.innerHTML = '<p class="empty">No matches.</p>';
-      return;
-    }
+    var empty = els.list.querySelector(':scope > .empty');
+    if (empty) empty.remove();
 
+    var keep = new Set(), prev = null;
     shown.forEach(function (g) {
       var key = g.slug || 'unlabelled';
-      var sec = document.createElement('section');
-      sec.className = 'group';
-
-      var head = document.createElement('div');
-      head.className = 'head';
-
-      // The whole name is the fold toggle: a 44pt row to the thumb, not a 24px triangle.
-      var tw = document.createElement('button');
-      tw.type = 'button';
-      tw.className = 'fold' + (collapsed[key] ? ' closed' : '');
-      tw.setAttribute('aria-expanded', collapsed[key] ? 'false' : 'true');
-      tw.onclick = function () { collapsed[key] = !collapsed[key]; render(); };
-      var chev = document.createElement('span');
-      chev.className = 'chev';
-      chev.setAttribute('aria-hidden', 'true');
-      var nm = document.createElement('span');
-      nm.className = 'name';
-      nm.textContent = g.label;
-      tw.appendChild(chev);
-      tw.appendChild(nm);
-
-      var ct = document.createElement('span');
-      ct.className = 'count';
-      parts(ct, [plural(g.count, 'file'), bytes(g.bytes), g.modified ? ago(g.modified) : null]);
-
-      // Rename and Delete batch are rare, so they wait behind one button instead of sitting on every heading.
-      var more = document.createElement('button');
-      more.type = 'button';
-      more.className = 'more';
-      more.setAttribute('aria-label', 'Batch actions for ' + g.label);
-      more.setAttribute('aria-haspopup', 'menu');
-      more.setAttribute('aria-expanded', 'false');
-      more.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>';
-      more.onclick = function (e) { e.stopPropagation(); openMenu(more, g); };
-
-      head.appendChild(tw);
-      head.appendChild(ct);
-      head.appendChild(more);
-      sec.appendChild(head);
-
+      keep.add(key);
+      var sec = secs.get(key) || section(key);
+      sec.__g = g;
+      sec.style.display = '';
+      // The heading is redrawn only when what it says changed.
+      var sig = [g.label, g.count, g.bytes, g.modified ? ago(g.modified) : ''].join('\u0000');
+      if (sec.__sig !== sig) { sec.__sig = sig; heading(sec, g, key); }
+      var grid = sec.querySelector(':scope > .grid');
       if (!collapsed[key]) {
-        var grid = document.createElement('div');
-        grid.className = 'grid';
-        g.files.forEach(function (f, i) { grid.appendChild(card(g, f, i)); });
-        sec.appendChild(grid);
+        var next = gridFor(g, fresh);
+        if (grid) {
+          grid.hidden = false;
+          var same = grid.children.length === next.children.length;
+          for (var i = 0; same && i < next.children.length; i++) same = grid.children[i] === next.children[i];
+          if (!same) grid.replaceWith(next);
+          else grid.querySelectorAll('.shot').forEach(function (el, i) { el.onclick = function () { openViewer(g, i); }; });
+        } else sec.appendChild(next);
+      } else if (grid && grid.hidden) {   // a closed batch keeps fresh tiles ready to open
+        var ready = gridFor(g); ready.hidden = true; grid.replaceWith(ready);
       }
-      els.list.appendChild(sec);
+      if (arrivals && arrivals.groups.has(key)) grow.push(sec);
+      // Batches stay where they are in the page; only a moved or new one is placed.
+      var want = prev ? prev.nextSibling : els.list.firstChild;
+      if (want !== sec) els.list.insertBefore(sec, want);
+      prev = sec;
     });
+    secs.forEach(function (sec, key) { if (!keep.has(key)) { sec.remove(); secs.delete(key); } });
+
+    // Tiles of files that are gone are let go.
+    var live = new Set();
+    groups.forEach(function (g) { g.files.forEach(function (f) { live.add(tileKey(g, f)); }); });
+    shots.forEach(function (_, k) { if (!live.has(k)) shots.delete(k); });
+
+    if (arrivals && !still()) {
+      grow.forEach(function (sec) { heightTo(sec, true); });
+      fresh.forEach(function (el) {
+        if (grow.indexOf(el.closest('.group')) >= 0) return;   // its whole batch grows in
+        el.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }],
+          { duration: 260, easing: EASE });
+      });
+    }
+    arrivals = null;
   }
 
   function card(g, f, index) {
@@ -537,7 +654,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var menu = null;
   function closeMenu() {
     if (!menu) return;
-    menu.el.remove();
+    var gone = menu.el;
+    gone.style.pointerEvents = 'none';
+    if (still()) gone.remove();
+    else gone.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease' }).onfinish = function () { gone.remove(); };
     menu.from.setAttribute('aria-expanded', 'false');
     menu = null;
   }
@@ -604,7 +724,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     }).then(function (r) {
       if (!r.ok) { tell('Delete failed (' + r.status + ').', 'err'); return; }
       undoer(r).then(function (undo) { tell('Deleted "' + g.label + '".', '', undo); });
-      refresh();
+      // The batch folds away, then the library catches up.
+      var sec = null;
+      els.list.querySelectorAll('.group').forEach(function (s) { if (s.__g === g) sec = s; });
+      if (sec && !still()) heightTo(sec, false, function () { sec.style.display = 'none'; refresh(); });
+      else refresh();
     });
   }
 
@@ -615,7 +739,20 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         return r.json();
       })
       .then(function (d) {
-        groups = d.groups || [];
+        var before = groups.length ? groups : null, next = d.groups || [];
+        if (before) {
+          var had = new Set(), hadFiles = new Set();
+          before.forEach(function (g) {
+            had.add(g.slug || 'unlabelled');
+            g.files.forEach(function (f) { hadFiles.add(tileKey(g, f)); });
+          });
+          arrivals = { groups: new Set(), files: new Set() };
+          next.forEach(function (g) {
+            if (!had.has(g.slug || 'unlabelled')) arrivals.groups.add(g.slug || 'unlabelled');
+            g.files.forEach(function (f) { if (!hadFiles.has(tileKey(g, f))) arrivals.files.add(tileKey(g, f)); });
+          });
+        }
+        groups = next;
         els.labels.innerHTML = '';
         groups.forEach(function (g) {
           var o = document.createElement('option');
@@ -635,21 +772,33 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   var view = null; // {group, index}
 
+  var closing = 0;
   function openViewer(g, i) {
+    if (closing) { clearTimeout(closing); closing = 0; els.viewer.classList.remove('closing'); }
     view = { group: g, index: i };
     els.viewer.hidden = false;
     document.body.style.overflow = 'hidden';
     drawViewer();
   }
 
+  // The viewer fades out where it is (a swipe down fades from where the finger let go).
   function closeViewer() {
-    els.viewer.hidden = true;
-    els.viewerStage.innerHTML = ''; // stops a playing video dead
-    els.viewerGlow.style.backgroundImage = '';
-    els.viewerStage.style.transform = '';
-    els.viewer.style.removeProperty('--drag-fade');
-    document.body.style.overflow = '';
+    if (!view) return;
     view = null;
+    var v = els.viewerStage.querySelector('video');
+    if (v) v.pause();               // a playing video stops at once
+    document.body.style.overflow = '';
+    els.viewer.classList.add('closing');
+    closing = setTimeout(function () {
+      closing = 0;
+      els.viewer.hidden = true;
+      els.viewer.classList.remove('closing');
+      els.viewerStage.innerHTML = '';
+      els.viewerGlow.style.backgroundImage = '';
+      els.viewerStage.style.transition = 'none';
+      els.viewerStage.style.transform = '';
+      els.viewer.style.removeProperty('--drag-fade');
+    }, still() ? 0 : 180);
   }
 
   function step(d) {
@@ -730,7 +879,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (d.axis) swiped = Date.now();
     if (e.type === 'pointercancel') { dragReset(true); return; }
     if (d.axis === 'x' && Math.abs(d.dx) > 56) { dragReset(false); step(d.dx < 0 ? 1 : -1); return; }
-    if (d.axis === 'y' && d.dy > 110) { dragReset(false); closeViewer(); return; }
+    if (d.axis === 'y' && d.dy > 110) { closeViewer(); return; }
     dragReset(true);
   }
   els.viewer.addEventListener('pointerup', dragEnd);
@@ -806,15 +955,23 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       cols.insertBefore(els.uploader, cols.firstChild);
     }
   }
+  var scrimOut = 0;
   function openSheet() {
     if (!narrow.matches) return;
+    clearTimeout(scrimOut);
+    els.scrim.classList.remove('out');
     els.scrim.hidden = false;
     els.uploader.classList.add('open');
     document.body.classList.add('sheet-open');
   }
   function closeSheet() {
     fromFab = false;
-    els.scrim.hidden = true;
+    // The backdrop fades out with the sheet going down, rather than vanishing under it.
+    if (!els.scrim.hidden && !still()) {
+      els.scrim.classList.add('out');
+      clearTimeout(scrimOut);
+      scrimOut = setTimeout(function () { els.scrim.hidden = true; els.scrim.classList.remove('out'); }, 220);
+    } else els.scrim.hidden = true;
     els.uploader.classList.remove('open');
     document.body.classList.remove('sheet-open');
     if (!sending) fabText();
