@@ -53,9 +53,9 @@
 <!-- What iOS shows while it starts the home-screen app, instead of black: this page's first frame in dark (iOS cannot pick a launch picture by theme). -->
 <link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/startup-dark.png">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;500;800&display=optional" rel="stylesheet">
+<!-- The font comes from here, not Google, fetched with the page. "optional" with the preload: the first frame waits the moment it takes, and the text never swaps font (and shifts) once drawn. -->
+<link rel="preload" href="/fonts/manrope-v23-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face { font-family: 'Manrope'; src: url('/fonts/manrope-v23-latin.woff2') format('woff2'); font-weight: 200 800; font-display: optional; }</style>
 <link rel="stylesheet" href="/brand.css">
 <link rel="stylesheet" href="/media.css">
 </head>
