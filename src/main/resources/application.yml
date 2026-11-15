@@ -5,7 +5,7 @@ server:
 
 management:
   server:
-    # Actuator on its own 127.0.0.1-only port, never proxied by Caddy. The vps-health deployer polls
+    # Actuator on its own 127.0.0.1-only port, never proxied by Caddy. Deploy (the deployer) polls
     # http://localhost:8241/actuator/health to decide rollback; on the main port it would be walled
     # by the SSO chain and a 302-to-login reads as healthy, which is how a broken deploy sticks.
     port: 8241

@@ -65,4 +65,4 @@ git submodule update --init --recursive   # auth-core
 ./gradlew clean build --parallel
 ```
 
-Push to `master` → GitHub Actions builds a release → the vps-health deployer installs it.
+Push to `master` → GitHub Actions builds a release → Deploy (deploy.example.test) installs it.
