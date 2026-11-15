@@ -557,6 +557,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     }
     var empty = els.list.querySelector(':scope > .empty');
     if (empty) empty.remove();
+    // The faint placeholder batches go with the first real ones; the batches are inserted ahead of them,
+    // so left in place they would sit under the library for good.
+    var ghost = els.list.querySelector(':scope > .ghost');
+    if (ghost) ghost.remove();
 
     var keep = new Set(), prev = null;
     shown.forEach(function (g) {
