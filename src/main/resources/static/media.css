@@ -133,7 +133,8 @@ body {
 
 /* A home-screen app on iOS lays the page out 62pt short of the screen (812 of 874) and cuts off
    anything fixed or sized to the window there, which left a dark band at the bottom. 100vh is the real
-   height there, so the body, the light, the page and the viewer take that instead (as Care does). */
+   height there, so the body, the light, the page and the viewer take that instead (as Care does), and
+   the badge is lowered by the same difference. */
 @media (display-mode: standalone) {
   html, body { overflow: hidden; }
   body { height: 100vh; }
@@ -144,6 +145,7 @@ body {
     right: calc(clamp(14px, 3.4vw, 40px) + env(safe-area-inset-right));
     width: auto;
   }
+  html #osmosis-ver { position: absolute; bottom: calc(24px + 100% - 100vh); }
   .add-fab, .scrim, .toast, .panel.add.sheet { position: absolute; }
 }
 
