@@ -25,7 +25,7 @@
   --text:  #F1EDF7;
   --soft:  #A79FBC;
 
-  --amber: var(--brand);   /* media's colour, from brand.css (its icon's violet) — the only lit hue here */
+  --amber: var(--brand);   /* media's colour, from brand.css (its icon's pastel lilac) — the only lit hue here */
   --ember: #FF5A3C;   /* launcher's Almanac; the warm neighbour, and what destroys */
   --gold:  #F28CFF;   /* this page's own third hue, a pink-lilac beside the violet, so the field is a family */
   --live:  #55C157;   /* launcher's Home green — a finished upload */

@@ -1,4 +1,4 @@
 /* media's colour. Written by the icon generator from colours.mjs, the one place it is
    written down, along with the icons beside this file: change it there, never here. */
-:root { --brand: #8580FF; --brand-ink: #8580FF; --brand-deep: #221C70; --media: #8580FF; --media-ink: #8580FF; }
-@media (prefers-color-scheme: light) { :root { --brand-ink: #6561C2; --media-ink: #6561C2; } }
+:root { --brand: #D8C6FD; --brand-ink: #D8C6FD; --brand-deep: #473B68; --media: #D8C6FD; --media-ink: #D8C6FD; }
+@media (prefers-color-scheme: light) { :root { --brand-ink: #746295; --media-ink: #746295; } }
