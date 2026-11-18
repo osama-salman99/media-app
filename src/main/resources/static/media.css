@@ -577,19 +577,20 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 /* The batch name is the fold toggle, a full-height row so it is easy to hit. */
 .fold {
   flex: 1 1 auto; min-width: 0; min-height: 44px;
-  display: flex; align-items: center; gap: 8px;
+  display: flex; align-items: flex-start; gap: 10px;
   margin-left: -8px; padding: 0 8px; border: 0; border-radius: 12px;
   background: none; color: var(--text); font-family: inherit; text-align: left;
   cursor: pointer; touch-action: manipulation;
   transition: background 180ms ease;
 }
+/* Centred on the name's line (measured), not on the two lines together. */
 .chev {
-  flex: none; width: 9px; height: 9px; margin-top: -3px;
+  flex: none; width: 9px; height: 9px; margin-top: 11.5px;
   border-right: 2px solid var(--soft); border-bottom: 2px solid var(--soft);
   transform: rotate(45deg);
   transition: transform 200ms cubic-bezier(.2,.8,.3,1);
 }
-.fold.closed .chev { transform: rotate(-45deg); margin-top: 0; }
+.fold.closed .chev { transform: rotate(-45deg); margin-top: 11.5px; }
 .fold .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fold:focus-visible { background: rgba(var(--lift),.06); outline: none; }
 @media (hover: hover) and (pointer: fine) {
@@ -629,14 +630,14 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 .menu-item:focus-visible { background: rgba(var(--lift),.08); outline: none; }
 .menu-item:active { background: rgba(var(--lift),.1); transition-duration: 60ms; }
 
-/* The batch's size sits in one quiet tag beside its name, rather than loose figures at the edge. */
-.count {
-  flex: none; padding: 2px 8px; border-radius: 6px;
-  background: rgba(var(--lift),.06);
-  font-size: 11.5px; font-weight: 400; color: var(--soft);
-  white-space: nowrap; font-variant-numeric: tabular-nums;
+/* Under the batch's name, its files, size and day, as a quiet subtitle: no tag around plain figures. */
+.fold .title { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 5px 0; }
+.fold .name { display: block; line-height: 1.3; }
+.meta {
+  display: flex; gap: 12px; min-width: 0; overflow: hidden; white-space: nowrap;
+  font-size: 13px; font-weight: 400; line-height: 1.35; color: var(--soft);
+  font-variant-numeric: tabular-nums;
 }
-.count span + span { margin-left: .7em; }
 #totals span + span { margin-left: .9em; }
 #upload span + span { margin-left: .5em; font-weight: 300; opacity: .75; }
 
@@ -911,7 +912,6 @@ footer {
   footer { flex-direction: column; gap: 4px; }
   .viewer-nav { width: 44px; height: 44px; font-size: 23px; }
   /* One line per heading: the name gives way first, the size tag keeps only its file count. */
-  .count span + span { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -941,3 +941,20 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     animation: ghost 1.6s linear infinite; }
 @keyframes ghost { to { transform: translateX(66.667%); } }
 @media (prefers-reduced-motion: reduce) { i.g::after { animation: none; } }
+
+/* ── Phones: the library is the page ──
+   No card around it and no "Library" title under the app's own name: the pictures run edge to edge,
+   three to a row with hairline gaps, as in the Photos app. A card here cost 62px of every row's width. */
+@media (max-width: 919px) {
+  .panel.lib, .panel.lib:focus-within {
+    padding: 0; border: 0; border-radius: 0; background: none; overflow: visible;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  .panel.lib::before { display: none; }
+  .lib-head { margin-bottom: 14px; }
+  .lib-head > .label { display: none; }
+  .grid { gap: 2px; margin: 0 calc(50% - 50vw); }
+  .shot { border-radius: 0; }
+  .shot:focus-visible { outline-offset: -2px; }
+  .group + .group { margin-top: 18px; border-top: 0; padding-top: 0; }
+}

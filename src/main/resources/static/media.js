@@ -70,13 +70,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return i > 0 ? name.slice(i + 1).toUpperCase() : 'FILE';
   }
 
-  function ago(iso) {
-    if (!iso) return '';
-    var s = (Date.now() - new Date(iso).getTime()) / 1000;
-    if (s < 90) return 'just now';
-    if (s < 5400) return Math.round(s / 60) + 'm ago';
-    if (s < 129600) return Math.round(s / 3600) + 'h ago';
-    return Math.round(s / 86400) + 'd ago';
+  // The day a batch last changed: "Today", "9 Nov", or "9 Nov 2025" from another year.
+  function day(iso) {
+    var d = new Date(iso), now = new Date();
+    if (isNaN(d)) return '';
+    if (d.toDateString() === now.toDateString()) return 'Today';
+    var o = { day: 'numeric', month: 'short' };
+    if (d.getFullYear() !== now.getFullYear()) o.year = 'numeric';
+    return d.toLocaleDateString('en-GB', o);
   }
 
   // Library messages (deleted, renamed, failed): on a phone the status line is inside the closed upload
@@ -523,12 +524,15 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var nm = document.createElement('span');
     nm.className = 'name';
     nm.textContent = g.label;
+    var meta = document.createElement('span');
+    meta.className = 'meta';
+    parts(meta, [plural(g.count, 'file'), bytes(g.bytes), g.modified ? day(g.modified) : null]);
+    var title = document.createElement('span');
+    title.className = 'title';
+    title.appendChild(nm);
+    title.appendChild(meta);
     tw.appendChild(chev);
-    tw.appendChild(nm);
-
-    var ct = document.createElement('span');
-    ct.className = 'count';
-    parts(ct, [plural(g.count, 'file'), bytes(g.bytes), g.modified ? ago(g.modified) : null]);
+    tw.appendChild(title);
 
     // Rename and Delete batch are rare, so they wait behind one button instead of sitting on every heading.
     var more = document.createElement('button');
@@ -541,7 +545,6 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     more.onclick = function (e) { e.stopPropagation(); openMenu(more, sec.__g); };
 
     head.appendChild(tw);
-    head.appendChild(ct);
     head.appendChild(more);
     old.replaceWith(head);
   }
@@ -570,7 +573,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       sec.__g = g;
       sec.style.display = '';
       // The heading is redrawn only when what it says changed.
-      var sig = [g.label, g.count, g.bytes, g.modified ? ago(g.modified) : ''].join('\u0000');
+      var sig = [g.label, g.count, g.bytes, g.modified ? day(g.modified) : ''].join('\u0000');
       if (sec.__sig !== sig) { sec.__sig = sig; heading(sec, g, key); }
       var grid = sec.querySelector(':scope > .grid');
       if (!collapsed[key]) {
