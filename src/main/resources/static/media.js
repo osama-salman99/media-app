@@ -891,6 +891,41 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   els.viewer.addEventListener('pointercancel', dragEnd);
 
 
+  /* A picture opens at once: the small version the grid already holds fills the frame first, and the
+     original takes its place the moment it has arrived and decoded (a phone screenshot is 2-3 MB). */
+  function fitTo(img, w, h, upscale) {
+    var st = els.viewerStage, s = Math.min(st.clientWidth / w, st.clientHeight / h);
+    if (!upscale) s = Math.min(s, 1);
+    if (!(s > 0) || !isFinite(s)) return;
+    img.style.width = Math.round(w * s) + 'px';
+    img.style.height = Math.round(h * s) + 'px';
+  }
+  function showPicture(g, f, href) {
+    var shown = view, full = new Image();
+    full.alt = f.name;
+    full.src = href;
+    var ready = full.decode ? full.decode() : new Promise(function (r, x) { full.onload = r; full.onerror = x; });
+    if (!hasThumb(f.name)) { els.viewerStage.appendChild(full); return; }
+    var small = document.createElement('img');
+    small.alt = f.name;
+    small.className = 'standin';
+    small.onload = function () { if (!full.parentNode) fitTo(small, small.naturalWidth, small.naturalHeight, true); };
+    small.src = thumbUrl(g, f.name);
+    els.viewerStage.appendChild(small);
+    ready.then(function () {
+      if (view !== shown || !small.isConnected || shown.group.files[shown.index] !== f) return;
+      fitTo(full, full.naturalWidth, full.naturalHeight, false);
+      small.replaceWith(full);
+    }, function () {
+      // The original could not be read: the stand-in stays rather than an empty frame.
+      if (small.isConnected) small.classList.remove('standin');
+    });
+  }
+  window.addEventListener('resize', function () {
+    var img = view && els.viewerStage.querySelector('img');
+    if (img && img.naturalWidth) fitTo(img, img.naturalWidth, img.naturalHeight, img.classList.contains('standin'));
+  });
+
   function drawViewer() {
     var g = view.group, f = g.files[view.index], href = url(g, f.name);
     els.viewerStage.innerHTML = '';
@@ -915,10 +950,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       v.playsInline = true;
       els.viewerStage.appendChild(v);
     } else if (isDisplayableImage(f.name)) {
-      var img = document.createElement('img');
-      img.src = href;
-      img.alt = f.name;
-      els.viewerStage.appendChild(img);
+      showPicture(g, f, href);
     } else {
       // HEIC, PDFs and anything else the browser will not paint inline: say so and offer the file
       // rather than showing an empty frame.
