@@ -687,6 +687,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       b.onclick = function () { closeMenu(); fn(); };
       el.appendChild(b);
     }
+    if (g.slug) item('Add files here', '', function () { addTo(g); });
     item('Rename batch', '', function () { rename(g); });
     if (g.slug) item('Delete batch', 'danger', function () { deleteGroup(g); });
     document.body.appendChild(el);
@@ -709,6 +710,15 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       if (then) then();
       refresh();
     });
+  }
+
+  // More files for a batch that exists: its name goes in, and the picker opens in the same tap.
+  function addTo(g) {
+    if (sending) { openSheet(); return; }
+    els.label.value = g.label;
+    updateHint();
+    openSheet();
+    if (!staged.length) { fromFab = true; els.file.click(); }
   }
 
   function rename(g) {
