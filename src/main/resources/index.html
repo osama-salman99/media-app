@@ -63,8 +63,8 @@
 <!-- The font comes from here, not Google, fetched with the page. "optional" with the preload: the first frame waits the moment it takes, and the text never swaps font (and shifts) once drawn. -->
 <link rel="preload" href="/fonts/manrope-v23-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face { font-family: 'Manrope'; src: url('/fonts/manrope-v23-latin.woff2') format('woff2'); font-weight: 200 800; font-display: optional; }</style>
-<link rel="stylesheet" href="/brand.css">
-<link rel="stylesheet" href="/media.css">
+<link rel="stylesheet" href="/brand.css?v=@OSMOSIS_VERSION@">
+<link rel="stylesheet" href="/media.css?v=@OSMOSIS_VERSION@">
 </head>
 <body>
 
@@ -208,6 +208,6 @@
 <script src="https://example.test/osmosis-fit.js" defer></script>
 <script src="https://example.test/osmosis-sheet.js" defer></script>
 
-<script src="/media.js"></script>
+<script src="/media.js?v=@OSMOSIS_VERSION@"></script>
 </body>
 </html>

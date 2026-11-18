@@ -25,12 +25,15 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * instead keeps the freshness guarantee (the browser still asks the server before reusing it) while
  * allowing the tab to be restored as it was left.
  *
- * <p>Only the document is relaxed, and deliberately not the stylesheet or the script: eligibility
- * for that cache is decided by the document's own headers, and anything storable with a static file
- * extension picks up Cloudflare's four-hour browser cache on the way out — which is how a phone
- * ends up running yesterday's script against today's page. Everything else — the API, the media
- * files, logout — keeps the {@code no-store} default, because a restored tab must not show a
- * listing or a photograph that has since been deleted.
+ * <p>The stylesheets and the script are asked for by the page with the release in their address
+ * ({@code /media.js?v=v109}), and only those addresses may be kept, for a year: a new release changes the address,
+ * so a phone can never run yesterday's script against today's page, and opening the app no longer fetches
+ * ~96 KB it already has. Without the release in the address (an older page) they keep {@code no-store}:
+ * anything storable with a static file extension picks up Cloudflare's four-hour browser cache on the way out.
+ * They are kept {@code private}, by the phone only, never by Cloudflare: they sit behind the sign-in.
+ * Everything else — the API, logout — keeps the {@code no-store} default, because a restored tab must not show a
+ * listing or a photograph that has since been deleted (pictures asked for with their own version mark are
+ * kept by the controller that serves them).
  *
  * <p>The filter sits <em>outside</em> Spring Security so that its header is already on the response
  * when Security comes to write its own, and it holds the header against later writes: Security's
@@ -42,6 +45,12 @@ class CachePolicyConfig {
 
     /** The document, and nothing else. */
     private static final Set<String> RESTORABLE = Set.of("/");
+
+    /** The page's own stylesheets and script, which it asks for with the release in the address. */
+    private static final Set<String> VERSIONED = Set.of("/media.js", "/media.css", "/brand.css");
+
+    /** Kept by the phone for a year, as the address changes with every release. */
+    static final String KEEP = "private, max-age=31536000, immutable";
 
     /** Headers that decide storability, and which nothing downstream may change on these paths. */
     private static final Set<String> PINNED = Set.of("cache-control", "pragma", "expires");
@@ -62,19 +71,66 @@ class CachePolicyConfig {
                 throws ServletException, IOException {
             boolean read = "GET".equals(request.getMethod())
                     || "HEAD".equals(request.getMethod());
-            if (!read || !RESTORABLE.contains(request.getRequestURI())) {
+            String path = request.getRequestURI();
+            String release = request.getParameter("v");
+            boolean versioned = read && VERSIONED.contains(path) && release != null && !release.isBlank();
+            if (!read || !(RESTORABLE.contains(path) || versioned)) {
                 chain.doFilter(request, response);
                 return;
             }
-            response.setHeader(HttpHeaders.CACHE_CONTROL, "no-cache");
-            chain.doFilter(request, new PinnedCacheHeaders(response));
+            response.setHeader(HttpHeaders.CACHE_CONTROL, versioned ? KEEP : "no-cache");
+            chain.doFilter(request, new PinnedCacheHeaders(response, versioned));
         }
     }
 
-    /** A response that has already decided how it may be cached and will not be talked out of it. */
+    /**
+     * A response that has already decided how it may be cached and will not be talked out of it — except that
+     * a kept file only stays kept when it is actually sent: the sign-in's redirect, a refusal or an error for
+     * {@code /media.js?v=v109} goes back to {@code no-store}, or the phone would keep that answer for a year
+     * and the page would never get its script again until the next release.
+     */
     private static class PinnedCacheHeaders extends HttpServletResponseWrapper {
-        PinnedCacheHeaders(HttpServletResponse response) {
+        private final boolean kept;
+
+        PinnedCacheHeaders(HttpServletResponse response, boolean kept) {
             super(response);
+            this.kept = kept;
+        }
+
+        private void unlessSent(int status) {
+            if (kept && status != SC_OK && status != SC_NOT_MODIFIED) {
+                ((HttpServletResponse) getResponse()).setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+            }
+        }
+
+        @Override
+        public void setStatus(int sc) {
+            unlessSent(sc);
+            super.setStatus(sc);
+        }
+
+        @Override
+        public void sendError(int sc) throws IOException {
+            unlessSent(sc);
+            super.sendError(sc);
+        }
+
+        @Override
+        public void sendError(int sc, String msg) throws IOException {
+            unlessSent(sc);
+            super.sendError(sc, msg);
+        }
+
+        @Override
+        public void sendRedirect(String location) throws IOException {
+            unlessSent(SC_FOUND);
+            super.sendRedirect(location);
+        }
+
+        @Override
+        public void sendRedirect(String location, int sc, boolean clearBuffer) throws IOException {
+            unlessSent(sc);
+            super.sendRedirect(location, sc, clearBuffer);
         }
 
         private static boolean pinned(String name) {
