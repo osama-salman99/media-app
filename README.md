@@ -13,9 +13,21 @@ than a sub-page of another app.
   bottom, which opens the photo picker straight away and then a sheet with the batch name, the
   chosen files and Upload; the sheet closes itself once they are up. On a wide screen the same
   panel sits in the left column instead.
-- **The library is pictures, edge to edge.** Photos and videos show no names (the viewer
-  does); documents keep theirs in the tile. One file is deleted from the viewer; renaming
-  or deleting a whole batch sits behind the round button at the end of its heading.
+- **The library is pictures, edge to edge.** On a phone there is no card around it: three
+  tiles to a row across the full width, each batch headed by its name and a line with its
+  files, size and day. Photos and videos show no names (the viewer does); documents keep
+  theirs in the tile. One file is deleted from the viewer; the round button at the end of a
+  batch's heading holds **Add files here** (name filled in, picker open), **Download all**,
+  rename and delete.
+- **Download all** streams the batch as one uncompressed zip (`GET /api/media/group/{slug}/zip`,
+  `media:view`). The iPhone home-screen app ignores downloads, so there the page fetches the
+  files and a Share button hands them to the share sheet together (up to 1 GB).
+- **The viewer opens on the thumbnail** at the original's size and swaps in the original once
+  it has decoded.
+- **Pictures are cached on the phone.** The page asks for thumbnails and files with
+  `?v=<time>-<size>`; with that mark the answer is `private, max-age=31536000, immutable`
+  (never at Cloudflare). Safe because a file at one address never changes: uploads never
+  overwrite. Without the mark the answer stays `no-store`.
 - **Deletes can be undone.** A delete moves the file (or the whole batch) into a hidden
   `.trash` folder inside the library, and the message that follows has an **Undo** button
   (`POST /api/trash/{id}/restore`, needs `media:edit`). A single file goes without an
