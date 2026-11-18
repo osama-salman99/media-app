@@ -88,6 +88,7 @@
     <!-- On a wide screen this sits in the left column. On a phone the library comes first and this
          opens as a sheet from the Add button (media.js moves it out of the scrolling page). -->
     <section class="panel add" id="uploader" aria-label="Add files">
+      <span class="grab" aria-hidden="true"></span>
       <div class="add-head">
         <span class="label"><span class="pip"></span>Add files</span>
         <button type="button" class="sheet-x" id="sheetClose" aria-label="Close" title="Close">
@@ -109,7 +110,7 @@
           <path d="M12 16V4M12 4L7.5 8.5M12 4l4.5 4.5"/>
           <path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/>
         </svg>
-        <span class="big">Choose files</span>
+        <span class="big" id="dropText">Choose files</span>
       </button>
       <input id="file" type="file" multiple
              accept="image/*,video/*,.heic,.heif,.mov,.mp4,.pdf">

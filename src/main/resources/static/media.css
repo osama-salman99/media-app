@@ -231,6 +231,7 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 
 .add-head { display: flex; align-items: center; justify-content: space-between; min-height: 20px; }
 .sheet-x { display: none; }
+.grab { display: none; }
 .add-fab { display: none; }
 .scrim[hidden] { display: none; }
 @media (max-width: 919px) {
@@ -273,6 +274,11 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
     transition: transform 300ms cubic-bezier(.2,.8,.2,1), visibility 0s linear 300ms;
   }
   .panel.add.sheet.open { transform: none; visibility: visible; transition: transform 300ms cubic-bezier(.2,.8,.2,1); }
+  /* The handle that says the sheet can be pulled down (it and the heading are what drag it). */
+  .panel.add.sheet .grab {
+    display: block; width: 36px; height: 5px; margin: -4px auto 6px; border-radius: 3px;
+    background: rgba(var(--lift),.24);
+  }
   .panel.add.sheet .sheet-x {
     display: inline-flex; align-items: center; justify-content: center;
     width: 44px; height: 44px; margin: -8px -10px -8px 0; border-radius: 50%;
@@ -958,3 +964,9 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
   .shot:focus-visible { outline-offset: -2px; }
   .group + .group { margin-top: 18px; border-top: 0; padding-top: 0; }
 }
+
+/* Once files are chosen the big drop area becomes one slim "Add more" row, so the list and Upload
+   move up into reach instead of sitting under 105pt of dashed box. */
+.add.has-files #drop { flex-direction: row; justify-content: center; gap: 8px; padding: 0 14px; min-height: 48px; }
+.add.has-files .drop-icon { width: 20px; height: 20px; margin: 0; }
+.add.has-files #drop .big { font-size: 15px; font-weight: 700; }

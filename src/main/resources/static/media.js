@@ -189,6 +189,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (!sending) fabText();
     var n = staged.length;
     els.stage.hidden = n === 0;
+    els.uploader.classList.toggle('has-files', n > 0);
+    $('dropText').textContent = n ? 'Add more' : 'Choose files';
     els.upload.disabled = n === 0 || sending;
     if (n) { parts(els.upload, ['Upload ' + plural(n, 'file'), bytes(stagedBytes())]); } else { els.upload.textContent = 'Upload'; }
     if (!n) { els.stageList.innerHTML = ''; return; }
@@ -1006,7 +1008,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // a pull down at the top of its content lowers or closes it, and it glides on at the finger's speed. Without
   // that script it just slides up and down.
   function moves() {
-    return window.osmosisSheet ? osmosisSheet(els.uploader, { grips: '.add-head', close: closeSheet }) : null;
+    return window.osmosisSheet ? osmosisSheet(els.uploader, { grips: '.grab, .add-head', close: closeSheet }) : null;
   }
   function openSheet() {
     if (!narrow.matches) return;
