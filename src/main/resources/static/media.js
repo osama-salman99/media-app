@@ -628,7 +628,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       shot.appendChild(v);
       var play = document.createElement('span');
       play.className = 'play';
-      play.innerHTML = '<span>&#9654;</span>';
+      play.setAttribute('aria-hidden', 'true');
+      play.innerHTML = '<svg viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z"/></svg>';
       shot.appendChild(play);
     } else if (hasThumb(f.name)) {
       var img = document.createElement('img');
@@ -952,12 +953,16 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function place() {
     if (narrow.matches) {
       els.uploader.classList.add('sheet');
+      els.uploader.setAttribute('role', 'dialog');
+      els.uploader.setAttribute('aria-modal', 'true');
       document.body.insertBefore(els.uploader, els.addFab);
     } else {
       closeSheet(0);
       // The shared sheet movement leaves its place on the panel; the column has no use for it.
       ['transition', 'transform', 'top', 'bottom'].forEach(function (k) { els.uploader.style[k] = ''; });
       els.uploader.classList.remove('sheet');
+      els.uploader.removeAttribute('role');
+      els.uploader.removeAttribute('aria-modal');
       cols.insertBefore(els.uploader, cols.firstChild);
     }
   }

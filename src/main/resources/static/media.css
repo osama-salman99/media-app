@@ -402,6 +402,8 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   font-family: inherit; font-size: 12px; font-weight: 500;
   color: var(--amber-ink);
 }
+/* Clear all keeps its small look and gets a thumb-sized hit area (44pt, iOS's minimum). */
+.stage-head .link { min-height: 44px; padding: 0 10px; margin: -10px -10px -6px 0; font-size: 13px; }
 @media (hover: hover) and (pointer: fine) {
     .link:hover { color: var(--amber-ink-hi); }
 }
@@ -426,10 +428,11 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   font-size: 9.5px; font-weight: 800; letter-spacing: .06em; color: var(--soft);
 }
 .stage-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.stage-name { font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stage-size { font-size: 11px; font-weight: 300; color: var(--soft); }
+.stage-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage-size { font-size: 12px; font-weight: 300; color: var(--soft); }
+/* A 44pt target that still looks like a quiet cross: it reaches into the row's own padding. */
 .stage-x {
-  width: 27px; height: 27px; flex: none;
+  width: 44px; height: 44px; flex: none; margin: -3px -3px -3px 0;
   border: none; border-radius: 9px; background: none; cursor: pointer;
   color: var(--soft); font-family: inherit; font-size: 17px; line-height: 1;
   transition: color 180ms ease, background 180ms ease;
@@ -540,10 +543,10 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   margin-bottom: 16px;
 }
 .tools { display: flex; gap: 8px; flex: 1; min-width: 240px; max-width: 460px; margin-left: auto; }
-.tools #search { flex: 1; height: 42px; }
+.tools #search { flex: 1; height: 44px; }
 
 #sort {
-  height: 42px; flex: none; padding: 0 34px 0 13px;
+  height: 44px; flex: none; padding: 0 34px 0 13px;
   font-family: inherit; font-size: 16px; font-weight: 500;
   color: var(--text);
   background-color: var(--glass);
@@ -666,11 +669,11 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   position: absolute; left: 8px; bottom: 8px;
   width: 26px; height: 26px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  font-size: 9px; color: var(--text);
+  color: var(--text);
   background: rgba(18,14,26,.66);
   border: 1px solid rgba(var(--lift),.18);
 }
-.play > span { transform: translateX(1px); }
+.play svg { width: 10px; height: 10px; fill: currentColor; transform: translateX(1px); }
 
 /* HEIC and PDFs paint nothing in an <img>, so the card says what the file is
    instead of showing an empty frame. */
