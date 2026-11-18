@@ -954,29 +954,47 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       els.uploader.classList.add('sheet');
       document.body.insertBefore(els.uploader, els.addFab);
     } else {
-      closeSheet();
+      closeSheet(0);
+      // The shared sheet movement leaves its place on the panel; the column has no use for it.
+      ['transition', 'transform', 'top', 'bottom'].forEach(function (k) { els.uploader.style[k] = ''; });
       els.uploader.classList.remove('sheet');
       cols.insertBefore(els.uploader, cols.firstChild);
     }
   }
-  var scrimOut = 0;
+  var scrimOut = 0, shown = false;
+  // The sheet moves as every example.test sheet does (example.test/osmosis-sheet.js): it opens at thumb height,
+  // a pull down at the top of its content lowers or closes it, and it glides on at the finger's speed. Without
+  // that script it just slides up and down.
+  function moves() {
+    return window.osmosisSheet ? osmosisSheet(els.uploader, { grips: '.add-head', close: closeSheet }) : null;
+  }
   function openSheet() {
     if (!narrow.matches) return;
     clearTimeout(scrimOut);
     els.scrim.classList.remove('out');
     els.scrim.hidden = false;
+    shown = true;
     els.uploader.classList.add('open');
     document.body.classList.add('sheet-open');
+    var c = moves();
+    if (c) c.open();
   }
-  function closeSheet() {
+  function closeSheet(ms) {
     fromFab = false;
+    var c = shown && els.uploader.osmosisSheet;
+    shown = false;
+    // How long the sheet takes to go: a drag that pulled it away says, a tap takes the usual time.
+    ms = typeof ms === 'number' ? ms : (c ? 320 : 220);
     // The backdrop fades out with the sheet going down, rather than vanishing under it.
-    if (!els.scrim.hidden && !still()) {
+    if (!els.scrim.hidden && !still() && ms > 0) {
       els.scrim.classList.add('out');
+      els.scrim.style.animationDuration = Math.min(ms, 320) + 'ms';
       clearTimeout(scrimOut);
-      scrimOut = setTimeout(function () { els.scrim.hidden = true; els.scrim.classList.remove('out'); }, 220);
+      scrimOut = setTimeout(function () { els.scrim.hidden = true; els.scrim.classList.remove('out'); els.scrim.style.animationDuration = ''; }, Math.min(ms, 320));
     } else els.scrim.hidden = true;
-    els.uploader.classList.remove('open');
+    // With the shared movement the panel stays visible until it is off the screen.
+    if (c) c.close(ms, function () { if (!shown) els.uploader.classList.remove('open'); });
+    else els.uploader.classList.remove('open');
     document.body.classList.remove('sheet-open');
     if (!sending) fabText();
   }
