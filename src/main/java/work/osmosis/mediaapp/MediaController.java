@@ -2,6 +2,7 @@ package work.osmosis.mediaapp;
 
 import eu.osmosis.auth.core.RequiresPrivilege;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -16,11 +17,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.zip.Deflater;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -292,6 +297,44 @@ public class MediaController {
         thumbs.forget(slug, null);
         log.info("deleted group {} ({} files)", slug, n);
         return ResponseEntity.ok(Map.of("deleted", n, "undo", undo));
+    }
+
+    /**
+     * A whole batch as one zip, to get its originals back out in one go. Written straight to the
+     * response as it is read (no copy in memory or on disk), with no compression: photos and videos
+     * are compressed already, and the VPS's four cores have better things to do. Synchronous on
+     * purpose, so a long download is not cut off by the async request timeout.
+     */
+    @GetMapping("/api/media/group/{slug}/zip")
+    public void zip(@PathVariable String slug, HttpServletResponse res) throws IOException {
+        Path group = groupDir(slug);
+        List<Path> files = new ArrayList<>();
+        if (group != null && Files.isDirectory(group)) {
+            try (var s = Files.list(group)) {
+                s.filter(Files::isRegularFile)
+                        .filter(p -> !p.getFileName().toString().startsWith("."))
+                        .sorted(Comparator.comparing(p -> p.getFileName().toString()))
+                        .forEach(files::add);
+            }
+        }
+        if (files.isEmpty()) {
+            res.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+        res.setContentType("application/zip");
+        res.setHeader(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                .filename(readLabel(group, slug) + ".zip", StandardCharsets.UTF_8).build().toString());
+        try (ZipOutputStream z = new ZipOutputStream(res.getOutputStream())) {
+            z.setLevel(Deflater.NO_COMPRESSION);
+            for (Path f : files) {
+                ZipEntry e = new ZipEntry(f.getFileName().toString());
+                e.setLastModifiedTime(Files.getLastModifiedTime(f));
+                z.putNextEntry(e);
+                Files.copy(f, z);
+                z.closeEntry();
+            }
+        }
+        log.info("zipped group {} ({} files)", slug, files.size());
     }
 
     /** Resolves a group directory, refusing anything that is not a direct child of the library. */

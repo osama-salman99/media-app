@@ -31,6 +31,7 @@ class EveryEndpointDeclaresAPrivilegeTest {
             Map.entry("GET /api/media", "media:view"),
             Map.entry("GET /api/media/{slug}/{name}", "media:view"),
             Map.entry("GET /api/media/{name}", "media:view"),
+            Map.entry("GET /api/media/group/{slug}/zip", "media:view"),
             Map.entry("GET /api/thumb/{slug}/{name}", "media:view"),
             Map.entry("GET /api/thumb/{name}", "media:view"),
             Map.entry("PUT /api/upload/{id}", "media:edit"),

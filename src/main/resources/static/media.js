@@ -84,7 +84,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // sheet, so they also show for a moment above the Add button. A delete brings an Undo button, on
   // every screen, for long enough to reach it: the file waits a week in the trash either way.
   var toastTimer = 0;
-  function tell(msg, kind, undo) {
+  function tell(msg, kind, undo, label) {
     say(msg, kind);
     var t = $('toast');
     if (!msg) return;
@@ -95,13 +95,13 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     t.appendChild(text);
     if (undo) {
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'toast-undo'; b.textContent = 'Undo';
+      b.type = 'button'; b.className = 'toast-undo'; b.textContent = label || 'Undo';
       b.addEventListener('click', function () { hideToast(); undo(); });
       t.appendChild(b);
     }
     t.className = 'toast show' + (kind ? ' ' + kind : '') + (undo ? ' act' : '');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(hideToast, undo ? 7000 : kind === 'err' ? 4000 : 2400);
+    toastTimer = setTimeout(hideToast, label ? 15000 : undo ? 7000 : kind === 'err' ? 4000 : kind === 'busy' ? 120000 : 2400);
   }
   function hideToast() {
     clearTimeout(toastTimer);
@@ -688,6 +688,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       el.appendChild(b);
     }
     if (g.slug) item('Add files here', '', function () { addTo(g); });
+    if (g.slug) item('Download all', '', function () { downloadAll(g); });
     item('Rename batch', '', function () { rename(g); });
     if (g.slug) item('Delete batch', 'danger', function () { deleteGroup(g); });
     document.body.appendChild(el);
@@ -719,6 +720,41 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     updateHint();
     openSheet();
     if (!staged.length) { fromFab = true; els.file.click(); }
+  }
+
+  /* Every file of a batch at once. In a browser that is one zip download. The iPhone home-screen app
+     ignores downloads, so there the files are fetched and handed to the share sheet together (Save to
+     Files, AirDrop, Mail); iOS opens it only straight after a tap, so a Share button follows once they
+     are in. Past 1 GB that would not fit in the phone's memory, so the zip is the way, from Safari. */
+  var SHARE_MAX = 1073741824;
+  function downloadAll(g) {
+    var zip = '/api/media/group/' + encodeURIComponent(g.slug) + '/zip';
+    if (!viaShare) {
+      var a = document.createElement('a');
+      a.href = zip; a.download = g.label + '.zip';
+      document.body.appendChild(a); a.click(); a.remove();
+      return;
+    }
+    if (g.bytes > SHARE_MAX) { tell('Too large for the app. Open media.example.test in Safari to download it.', 'err'); return; }
+    var files = [], i = 0;
+    (function next() {
+      if (i === g.files.length) {
+        if (!navigator.canShare({ files: files })) { tell('This phone cannot share these files.', 'err'); return; }
+        tell(plural(files.length, 'file') + ' ready.', '', function () {
+          navigator.share({ files: files }).catch(function () {});
+        }, 'Share');
+        return;
+      }
+      var f = g.files[i];
+      tell('Getting ' + (i + 1) + ' of ' + g.files.length, 'busy');
+      fetch(url(g, f.name), { credentials: 'same-origin' }).then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        return r.blob();
+      }).then(function (b) {
+        files.push(new File([b], f.name, { type: b.type || 'application/octet-stream' }));
+        i++; next();
+      }).catch(function () { tell('Could not get ' + f.name + '.', 'err'); });
+    })();
   }
 
   function rename(g) {
