@@ -107,6 +107,13 @@ public class MediaController {
         log.info("media library at {}", this.dir);
     }
 
+    /**
+     * Sent with a file or thumbnail the page asked for with its version mark ({@code ?v=<time>-<size>}).
+     * Nothing at one address ever changes (uploads never overwrite), so the phone may keep it for good;
+     * "private" keeps it out of Cloudflare and any other shared cache, since these are someone's photos.
+     */
+    static final String KEEP = "private, max-age=31536000, immutable";
+
     /** Each slice must stay under Cloudflare's 100 MB request cap; the page sends 16 MB. */
     static final long MAX_PART = 96L * 1024 * 1024;
 
@@ -439,11 +446,13 @@ public class MediaController {
     public ResponseEntity<Resource> get(
             @PathVariable(required = false) String slug,
             @PathVariable String name,
-            @RequestParam(value = "download", required = false) String download)
+            @RequestParam(value = "download", required = false) String download,
+            @RequestParam(value = "v", required = false) String v)
             throws IOException {
         Path p = resolveInsideDir(slug, name);
         if (p == null || !Files.isRegularFile(p)) return ResponseEntity.notFound().build();
         ResponseEntity.BodyBuilder res = ResponseEntity.ok().header(HttpHeaders.CONTENT_TYPE, probe(p));
+        if (v != null) res.header(HttpHeaders.CACHE_CONTROL, KEEP);
         if (download != null) {
             // Without this a phone opens the video in a player instead of saving it, and the whole
             // point of keeping originals is being able to get them back out.
@@ -465,19 +474,18 @@ public class MediaController {
      */
     @GetMapping({"/api/thumb/{slug}/{name}", "/api/thumb/{name}"})
     public ResponseEntity<Resource> thumb(
-            @PathVariable(required = false) String slug, @PathVariable String name)
+            @PathVariable(required = false) String slug, @PathVariable String name,
+            @RequestParam(value = "v", required = false) String v)
             throws IOException {
         Path p = resolveInsideDir(slug, name);
         if (p == null || !Files.isRegularFile(p)) return ResponseEntity.notFound().build();
         Path t = thumbs.of(p, slug == null ? "" : slug, name);
+        ResponseEntity.BodyBuilder res = ResponseEntity.ok();
+        if (v != null) res.header(HttpHeaders.CACHE_CONTROL, KEEP);
         if (t == null) {
-            return ResponseEntity.ok()
-                    .header(HttpHeaders.CONTENT_TYPE, probe(p))
-                    .body(new FileSystemResource(p));
+            return res.header(HttpHeaders.CONTENT_TYPE, probe(p)).body(new FileSystemResource(p));
         }
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_TYPE, MediaType.IMAGE_JPEG_VALUE)
-                .body(new FileSystemResource(t));
+        return res.header(HttpHeaders.CONTENT_TYPE, MediaType.IMAGE_JPEG_VALUE).body(new FileSystemResource(t));
     }
 
     @RequiresPrivilege("media:edit")

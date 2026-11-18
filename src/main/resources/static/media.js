@@ -391,10 +391,20 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // A grid cell is 158 points wide at its largest; the original behind it can be four
   // megabytes. Same file, same path, small version.
-  function thumbUrl(g, name) {
+  function thumbUrl(g, f) {
     return '/api/thumb/' + (g.slug ? encodeURIComponent(g.slug) + '/' : '')
-      + encodeURIComponent(name);
+      + encodeURIComponent(f.name) + ver(f);
   }
+
+  // A file's address for looking at it, marked with its time and size. A file at one address never
+  // changes (an upload never overwrites; a new file with the same name is a new time), so the server
+  // lets the phone keep what it fetched with this mark, and the grid comes from the phone's cache
+  // instead of the network on every visit.
+  function ver(f) {
+    var t = Date.parse(f.modified);
+    return isNaN(t) ? '' : '?v=' + t.toString(36) + '-' + f.size.toString(36);
+  }
+  function seen(g, f) { return url(g, f.name) + ver(f); }
 
   function visibleGroups() {
     var q = els.search.value.trim().toLowerCase();
@@ -615,7 +625,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   function card(g, f, index) {
-    var href = url(g, f.name);
+    var href = seen(g, f);
     var shot = document.createElement('button');
     shot.type = 'button';
     shot.className = 'shot';
@@ -638,7 +648,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       shot.appendChild(play);
     } else if (hasThumb(f.name)) {
       var img = document.createElement('img');
-      img.src = thumbUrl(g, f.name);
+      img.src = thumbUrl(g, f);
       img.loading = 'lazy';
       img.decoding = 'async';
       img.alt = f.name;
@@ -747,7 +757,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       }
       var f = g.files[i];
       tell('Getting ' + (i + 1) + ' of ' + g.files.length, 'busy');
-      fetch(url(g, f.name), { credentials: 'same-origin' }).then(function (r) {
+      fetch(seen(g, f), { credentials: 'same-origin' }).then(function (r) {
         if (!r.ok) throw new Error(r.status);
         return r.blob();
       }).then(function (b) {
@@ -961,7 +971,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     small.alt = f.name;
     small.className = 'standin';
     small.onload = function () { if (!full.parentNode) fitTo(small, small.naturalWidth, small.naturalHeight, true); };
-    small.src = thumbUrl(g, f.name);
+    small.src = thumbUrl(g, f);
     els.viewerStage.appendChild(small);
     ready.then(function () {
       if (view !== shown || !small.isConnected || shown.group.files[shown.index] !== f) return;
@@ -978,7 +988,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   });
 
   function drawViewer() {
-    var g = view.group, f = g.files[view.index], href = url(g, f.name);
+    var g = view.group, f = g.files[view.index], href = seen(g, f);
     els.viewerStage.innerHTML = '';
     parts(els.viewerName, [f.name, bytes(f.size)]);
     els.viewerPos.textContent = (view.index + 1) + ' / ' + g.files.length;
@@ -990,7 +1000,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     // original — it is about to be blurred past recognition — and it arrives first,
     // so the room is lit while the full picture is still coming down the wire.
     els.viewerGlow.style.backgroundImage = hasThumb(f.name)
-      ? 'url("' + thumbUrl(g, f.name) + '")'
+      ? 'url("' + thumbUrl(g, f) + '")'
       : '';
 
     if (isVideo(f.name)) {
