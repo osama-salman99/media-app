@@ -1235,8 +1235,13 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // The launcher and the sign-in page pause their drifting light in a hidden tab;
   // so does this one. Nothing should animate in a tab nobody is looking at.
+  // The home-screen app is not reloaded when it comes back from the background either (no pageshow), so
+  // after more than half a minute away the listing is fetched again: files added from another device show.
+  var hiddenAt = 0;
   document.addEventListener('visibilitychange', function () {
     els.field.classList.toggle('rest', document.hidden);
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 30000 && !signedOut) refresh();
   });
 
   // Coming back to a tab the browser had put to sleep restores the page as it was
