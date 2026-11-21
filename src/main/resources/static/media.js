@@ -84,7 +84,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
      sign-in page; followed, that ends in a refused cross-site request, which read as "Could not load" and
      wiped the library. Not followed, it is told apart and said, with a button that loads the page again
      through the sign-in (as Transport and Cart do). */
-  var signedOut = false, leaving = false;
+  var signedOut = false, leaving = false, loaded = false;
   var SIGNED_OUT = new Error('signed out');
   function api(path, opts) {
     opts = opts || {};
@@ -848,6 +848,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
           });
         }
         groups = next;
+        loaded = true;
         els.labels.innerHTML = '';
         groups.forEach(function (g) {
           var o = document.createElement('option');
@@ -861,8 +862,16 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       .catch(function (e) {
         // Signed out: the library already on screen stays (the card says what to do); a first open
         // has nothing to keep.
-        if (e === SIGNED_OUT) { if (!groups.length) els.list.innerHTML = '<p class="empty">Signed out.</p>'; return; }
-        els.list.innerHTML = '<p class="empty">Could not load. Reload the page.</p>';
+        if (e === SIGNED_OUT) { if (!loaded) els.list.innerHTML = '<p class="empty">Signed out.</p>'; return; }
+        // Offline or the server away: a library already on screen stays as it was, with a word that it
+        // may be out of date; a first open gets a way to try again (and tries by itself once back online).
+        if (loaded) { tell('Could not refresh. Check your connection.', 'err'); return; }
+        els.list.innerHTML = '<div class="empty">Could not load the library.'
+          + '<button type="button" class="retry" id="retry">Try again</button></div>';
+        $('retry').addEventListener('click', function () {
+          this.disabled = true; this.textContent = 'Trying';
+          refresh();
+        });
       });
   }
 
@@ -1230,6 +1239,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   window.addEventListener('pageshow', function (e) {
     if (e.persisted) refresh();
   });
+  window.addEventListener('online', function () { if (!loaded && !signedOut) refresh(); });
 
   renderStage();
   updateHint();

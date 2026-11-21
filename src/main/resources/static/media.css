@@ -724,6 +724,17 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   margin: 0; padding: 30px 10px; text-align: center;
   font-size: 13.5px; font-weight: 300; color: var(--soft);
 }
+/* Under "Could not load the library": the one way on when the first load failed. */
+.empty .retry {
+  display: block; min-height: 44px; margin: 14px auto 0; padding: 0 22px; border-radius: 12px;
+  border: 1px solid rgba(var(--lift),.16); background: rgba(var(--lift),.07);
+  font: inherit; font-size: 15px; font-weight: 600; color: var(--text);
+  cursor: pointer; touch-action: manipulation;
+  transition: background 160ms ease;
+}
+.empty .retry:active { background: rgba(var(--lift),.14); transition-duration: 60ms; }
+.empty .retry:disabled { opacity: .6; cursor: default; }
+@media (hover: hover) and (pointer: fine) { .empty .retry:hover { background: rgba(var(--lift),.11); } }
 
 /* ── footer ──────────────────────────────────────────────────────────────── */
 
