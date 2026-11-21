@@ -62,6 +62,8 @@ public class MediaController {
 
     /** Label given to anything uploaded without one, and to loose files found at the top level. */
     private static final String UNLABELLED = "unlabelled";
+    /** What a batch with no name is called on screen; its folder stays {@link #UNLABELLED}. */
+    private static final String UNLABELLED_NAME = "Unlabelled";
 
     /** Holds the label as typed, so the display name survives slugging. */
     private static final String LABEL_FILE = ".label";
@@ -189,7 +191,7 @@ public class MediaController {
         held = Files.size(part);
         if (held < size) return ResponseEntity.ok(Map.of("received", held));
 
-        String display = (batch == null || batch.isBlank()) ? UNLABELLED : batch.trim();
+        String display = (batch == null || batch.isBlank()) ? UNLABELLED_NAME : batch.trim();
         String slug = slug(display);
         Path group = dir.resolve(slug);
         Files.createDirectories(group);
@@ -248,7 +250,7 @@ public class MediaController {
         Path from = groupDir(slug);
         if (from == null || !Files.isDirectory(from)) return ResponseEntity.notFound().build();
         String raw = body.get("label");
-        String display = (raw == null || raw.isBlank()) ? UNLABELLED : raw.trim();
+        String display = (raw == null || raw.isBlank()) ? UNLABELLED_NAME : raw.trim();
         String target = slug(display);
 
         Path to = dir.resolve(target);
@@ -369,7 +371,7 @@ public class MediaController {
         if (!loose.isEmpty()) {
             Map<String, Object> g = new LinkedHashMap<>();
             g.put("slug", "");
-            g.put("label", UNLABELLED);
+            g.put("label", UNLABELLED_NAME);
             g.put("count", loose.size());
             g.put("bytes", loose.stream().mapToLong(f -> (long) f.get("size")).sum());
             g.put("modified", newest(loose));
@@ -428,12 +430,13 @@ public class MediaController {
             Path f = group.resolve(LABEL_FILE);
             if (Files.isRegularFile(f)) {
                 String s = Files.readString(f, StandardCharsets.UTF_8).trim();
-                if (!s.isBlank()) return s;
+                // Batches made before the name had a capital still hold the lowercase spelling.
+                if (!s.isBlank()) return s.equals(UNLABELLED) ? UNLABELLED_NAME : s;
             }
         } catch (IOException ignored) {
             // fall through to the slug, which is always readable
         }
-        return fallback;
+        return UNLABELLED.equals(fallback) ? UNLABELLED_NAME : fallback;
     }
 
     /**

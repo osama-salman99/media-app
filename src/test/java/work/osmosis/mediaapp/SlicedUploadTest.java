@@ -1,6 +1,7 @@
 package work.osmosis.mediaapp;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -88,6 +89,13 @@ class SlicedUploadTest {
         mvc.perform(slice("aaaaaaaaaaaaaaaa0005", 0, 0, "", "empty.txt", null))
                 .andExpect(jsonPath("$.done").value(true)).andExpect(jsonPath("$.slug").value("unlabelled"));
         assertThat(LIB.resolve("unlabelled/empty.txt")).exists();
+    }
+
+    @Test
+    void aBatchWithNoNameIsCalledUnlabelledWithACapital() throws Exception {
+        mvc.perform(slice("aaaaaaaaaaaaaaaa0009", 0, 1, "x", "noname.txt", null)).andExpect(jsonPath("$.done").value(true));
+        mvc.perform(get("/api/media").cookie(TestCookies.owner()))
+                .andExpect(jsonPath("$.groups[?(@.slug=='unlabelled')].label").value(org.hamcrest.Matchers.contains("Unlabelled")));
     }
 
     @Test
