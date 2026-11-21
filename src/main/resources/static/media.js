@@ -102,8 +102,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     $('signedout').hidden = false;
   }
   $('relogin').addEventListener('click', function () { leaving = true; location.reload(); });
-  // A failed call that is already explained (the signed-out card) needs no second message.
-  function quiet(e) { if (e !== SIGNED_OUT) throw e; }
+  // A change that did not go through says so: offline (signed out already has its card), or refused
+  // by the server, where a view-only account is told why rather than shown a number.
+  function failed(what) {
+    return function (e) { if (e !== SIGNED_OUT) tell(what + ' failed. Check your connection.', 'err'); };
+  }
+  function refused(what, r) {
+    tell(r.status === 403 ? 'This account can only view files here.' : what + ' failed (' + r.status + ').', 'err');
+  }
 
   // Library messages (deleted, renamed, failed): on a phone the status line is inside the closed upload
   // sheet, so they also show for a moment above the Add button. A delete brings an Undo button, on
@@ -141,10 +147,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       return function () {
         api('/api/trash/' + encodeURIComponent(d.undo) + '/restore', { method: 'POST' })
           .then(function (x) {
-            if (!x.ok) { tell('Undo failed (' + x.status + ').', 'err'); return; }
+            if (!x.ok) { refused('Undo', x); return; }
             tell('Put back.');
             refresh();
-          }).catch(quiet);
+          }).catch(failed('Undo'));
       };
     });
   }
@@ -748,11 +754,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // No "are you sure?": the file goes to the trash and the message that follows has Undo.
   function deleteFile(g, f, then) {
     api(url(g, f.name), { method: 'DELETE' }).then(function (r) {
-      if (!r.ok) { tell('Delete failed (' + r.status + ').', 'err'); return; }
+      if (!r.ok) { refused('Delete', r); return; }
       undoer(r).then(function (undo) { tell('Deleted ' + f.name + '.', '', undo); });
       if (then) then();
       refresh();
-    }).catch(quiet);
+    }).catch(failed('Delete'));
   }
 
   // More files for a batch that exists: its name goes in, and the picker opens in the same tap.
@@ -807,9 +813,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ label: next.trim() })
     }).then(function (r) {
-      if (!r.ok) { tell('Rename failed (' + r.status + ').', 'err'); return; }
+      if (!r.ok) { refused('Rename', r); return; }
       return r.json().then(function (d) { tell('Renamed to "' + d.label + '".'); refresh(); });
-    }).catch(quiet);
+    }).catch(failed('Rename'));
   }
 
   function deleteGroup(g) {
@@ -817,14 +823,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     // One question still, because a whole batch goes at once; Undo follows as for a single file.
     if (!confirm('Delete "' + g.label + '" (' + plural(g.count, 'file') + ')?')) return;
     api('/api/media/group/' + encodeURIComponent(g.slug), { method: 'DELETE' }).then(function (r) {
-      if (!r.ok) { tell('Delete failed (' + r.status + ').', 'err'); return; }
+      if (!r.ok) { refused('Delete', r); return; }
       undoer(r).then(function (undo) { tell('Deleted "' + g.label + '".', '', undo); });
       // The batch folds away, then the library catches up.
       var sec = null;
       els.list.querySelectorAll('.group').forEach(function (s) { if (s.__g === g) sec = s; });
       if (sec && !still()) heightTo(sec, false, function () { sec.style.display = 'none'; refresh(); });
       else refresh();
-    }).catch(quiet);
+    }).catch(failed('Delete'));
   }
 
   function refresh() {
