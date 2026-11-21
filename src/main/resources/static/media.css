@@ -316,6 +316,29 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { .toast, .toast.show { transition: none; } }
+
+/* Signed out (the sign-in ran out): one card with the way back in, over the library, the sheet and the
+   viewer. On a phone it takes the Add button's place, which can do nothing until then. */
+.signedout {
+  position: fixed; z-index: 60; left: 16px; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom));
+  max-width: 480px; margin: 0 auto;
+  display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 14px;
+  background: var(--menu-solid); border: 1px solid rgba(var(--lift),.12);
+  box-shadow: 0 12px 30px -10px rgba(0,0,0,.5);
+  font-size: 15px; font-weight: 600; color: var(--text);
+}
+.signedout[hidden] { display: none; }
+.signedout svg { flex: none; width: 20px; height: 20px; color: var(--ember); }
+.signedout span { flex: 1; min-width: 0; }
+.signedout button {
+  flex: none; min-height: 44px; padding: 0 18px; border-radius: 11px; border: 0;
+  font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation;
+  color: #120E1A; background: color-mix(in srgb, var(--amber) 88%, var(--deep));
+  transition: filter 160ms ease;
+}
+.signedout button:active { filter: brightness(.9); }
+@media (hover: hover) and (pointer: fine) { .signedout button:hover { filter: brightness(1.08); } }
+.signed-out .add-fab { display: none; }
 @media (max-width: 919px) and (prefers-reduced-motion: reduce) {
   .panel.add.sheet, .panel.add.sheet.open { transition: none; }
 }

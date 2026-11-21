@@ -80,6 +80,31 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return d.toLocaleDateString('en-GB', o);
   }
 
+  /* Every call to the server. When the sign-in has run out, the login wall answers with a redirect to the
+     sign-in page; followed, that ends in a refused cross-site request, which read as "Could not load" and
+     wiped the library. Not followed, it is told apart and said, with a button that loads the page again
+     through the sign-in (as Transport and Cart do). */
+  var signedOut = false, leaving = false;
+  var SIGNED_OUT = new Error('signed out');
+  function api(path, opts) {
+    opts = opts || {};
+    opts.credentials = 'same-origin';
+    opts.redirect = 'manual';
+    return fetch(path, opts).then(function (r) {
+      if (r.type === 'opaqueredirect' || r.status === 401) { showSignedOut(); throw SIGNED_OUT; }
+      return r;
+    });
+  }
+  function showSignedOut() {
+    signedOut = true;
+    hideToast();
+    document.body.classList.add('signed-out');
+    $('signedout').hidden = false;
+  }
+  $('relogin').addEventListener('click', function () { leaving = true; location.reload(); });
+  // A failed call that is already explained (the signed-out card) needs no second message.
+  function quiet(e) { if (e !== SIGNED_OUT) throw e; }
+
   // Library messages (deleted, renamed, failed): on a phone the status line is inside the closed upload
   // sheet, so they also show for a moment above the Add button. A delete brings an Undo button, on
   // every screen, for long enough to reach it: the file waits a week in the trash either way.
@@ -114,12 +139,12 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return r.json().catch(function () { return {}; }).then(function (d) {
       if (!d.undo) return null;
       return function () {
-        fetch('/api/trash/' + encodeURIComponent(d.undo) + '/restore', { method: 'POST', credentials: 'same-origin' })
+        api('/api/trash/' + encodeURIComponent(d.undo) + '/restore', { method: 'POST' })
           .then(function (x) {
             if (!x.ok) { tell('Undo failed (' + x.status + ').', 'err'); return; }
             tell('Put back.');
             refresh();
-          });
+          }).catch(quiet);
       };
     });
   }
@@ -354,10 +379,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         if (xhr.status === 409 && res && typeof res.received === 'number') {
           s.held = res.received; again('Upload interrupted.'); return;
         }
-        if (xhr.status === 401 || xhr.status === 403) {
-          // The queue is deliberately kept: reload, sign in, press Upload again.
-          stop('Signed out. Reload and try again.'); return;
-        }
+        if (xhr.status === 401) { stop('Signed out.'); showSignedOut(); return; }
+        if (xhr.status === 403) { stop('This account can only view files here.'); return; }
         if (xhr.status === 413) { stop(s.file.name + ' is too large.'); return; }
         if (xhr.status < 200 || xhr.status >= 300 || !res) { again('Upload failed (' + xhr.status + ').'); return; }
         tries = 0;
@@ -375,7 +398,16 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         }
         next();
       };
-      xhr.onerror = function () { again('Upload failed. Check your connection.'); };
+      // A run-out sign-in also lands here (the wall's redirect cannot be followed by an upload), so ask
+      // the server once which it is before trying again.
+      xhr.onerror = function () {
+        api('/api/media', { method: 'HEAD' }).then(function () {
+          again('Upload failed. Check your connection.');
+        }, function (e) {
+          if (e === SIGNED_OUT) stop('Signed out.');
+          else again('Upload failed. Check your connection.');
+        });
+      };
       xhr.send(s.file.slice(s.held, end));
     }
 
@@ -715,12 +747,12 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   // No "are you sure?": the file goes to the trash and the message that follows has Undo.
   function deleteFile(g, f, then) {
-    fetch(url(g, f.name), { method: 'DELETE', credentials: 'same-origin' }).then(function (r) {
+    api(url(g, f.name), { method: 'DELETE' }).then(function (r) {
       if (!r.ok) { tell('Delete failed (' + r.status + ').', 'err'); return; }
       undoer(r).then(function (undo) { tell('Deleted ' + f.name + '.', '', undo); });
       if (then) then();
       refresh();
-    });
+    }).catch(quiet);
   }
 
   // More files for a batch that exists: its name goes in, and the picker opens in the same tap.
@@ -757,37 +789,34 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       }
       var f = g.files[i];
       tell('Getting ' + (i + 1) + ' of ' + g.files.length, 'busy');
-      fetch(seen(g, f), { credentials: 'same-origin' }).then(function (r) {
+      api(seen(g, f)).then(function (r) {
         if (!r.ok) throw new Error(r.status);
         return r.blob();
       }).then(function (b) {
         files.push(new File([b], f.name, { type: b.type || 'application/octet-stream' }));
         i++; next();
-      }).catch(function () { tell('Could not get ' + f.name + '.', 'err'); });
+      }).catch(function (e) { if (e !== SIGNED_OUT) tell('Could not get ' + f.name + '.', 'err'); });
     })();
   }
 
   function rename(g) {
     var next = prompt('Rename this batch', g.label);
     if (next === null || !next.trim() || next.trim() === g.label) return;
-    fetch('/api/media/' + encodeURIComponent(g.slug || 'unlabelled'), {
+    api('/api/media/' + encodeURIComponent(g.slug || 'unlabelled'), {
       method: 'PATCH',
-      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ label: next.trim() })
     }).then(function (r) {
       if (!r.ok) { tell('Rename failed (' + r.status + ').', 'err'); return; }
       return r.json().then(function (d) { tell('Renamed to "' + d.label + '".'); refresh(); });
-    });
+    }).catch(quiet);
   }
 
   function deleteGroup(g) {
     if (!g.slug) { tell('Unnamed files can only be deleted one by one.', 'err'); return; }
     // One question still, because a whole batch goes at once; Undo follows as for a single file.
     if (!confirm('Delete "' + g.label + '" (' + plural(g.count, 'file') + ')?')) return;
-    fetch('/api/media/group/' + encodeURIComponent(g.slug), {
-      method: 'DELETE', credentials: 'same-origin'
-    }).then(function (r) {
+    api('/api/media/group/' + encodeURIComponent(g.slug), { method: 'DELETE' }).then(function (r) {
       if (!r.ok) { tell('Delete failed (' + r.status + ').', 'err'); return; }
       undoer(r).then(function (undo) { tell('Deleted "' + g.label + '".', '', undo); });
       // The batch folds away, then the library catches up.
@@ -795,13 +824,13 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       els.list.querySelectorAll('.group').forEach(function (s) { if (s.__g === g) sec = s; });
       if (sec && !still()) heightTo(sec, false, function () { sec.style.display = 'none'; refresh(); });
       else refresh();
-    });
+    }).catch(quiet);
   }
 
   function refresh() {
-    return fetch('/api/media', { credentials: 'same-origin' })
+    return api('/api/media')
       .then(function (r) {
-        if (r.status === 401 || r.status === 403) throw new Error('auth');
+        if (!r.ok) throw new Error(r.status);
         return r.json();
       })
       .then(function (d) {
@@ -829,7 +858,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         render();
         updateHint();
       })
-      .catch(function () {
+      .catch(function (e) {
+        // Signed out: the library already on screen stays (the card says what to do); a first open
+        // has nothing to keep.
+        if (e === SIGNED_OUT) { if (!groups.length) els.list.innerHTML = '<p class="empty">Signed out.</p>'; return; }
         els.list.innerHTML = '<p class="empty">Could not load. Reload the page.</p>';
       });
   }
@@ -1164,7 +1196,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var href = els.viewerDl.href, name = view.group.files[view.index].name;
     if (fetched && fetched.href === href) { share(fetched.file); return; }
     els.viewerDlText.textContent = 'Loading';
-    fetch(href, { credentials: 'same-origin' }).then(function (r) {
+    api(href).then(function (r) {
       if (!r.ok) throw new Error(r.status);
       return r.blob();
     }).then(function (blob) {
@@ -1173,15 +1205,15 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       if (!navigator.canShare({ files: [file] })) { location.href = href; return; }
       fetched = { href: href, file: file };
       share(file);
-    }).catch(function () {
-      if (els.viewerDl.href === href) els.viewerDlText.textContent = 'Failed';
+    }).catch(function (e) {
+      if (els.viewerDl.href === href) els.viewerDlText.textContent = e === SIGNED_OUT ? 'Download' : 'Failed';
     });
   });
 
   // Leaving mid-upload loses the upload; leaving with files merely staged loses the selection.
   // Both are worth a prompt, and neither is worth one once the page is idle.
   window.addEventListener('beforeunload', function (e) {
-    if (!sending && !staged.length) return;
+    if (leaving || (!sending && !staged.length)) return;
     e.preventDefault();
     e.returnValue = '';
   });

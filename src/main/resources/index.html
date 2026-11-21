@@ -160,6 +160,11 @@
      version tag in the bottom-left corner stays clear. It opens the photo picker straight away. -->
 <div class="scrim" id="scrim" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="signedout" id="signedout" role="alert" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="18" r="1.2" fill="currentColor"/></svg>
+  <span>Signed out. Sign in again to keep going.</span>
+  <button type="button" id="relogin">Sign in</button>
+</div>
 <button type="button" class="add-fab" id="addFab">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
   <span id="addFabText">Add</span>
