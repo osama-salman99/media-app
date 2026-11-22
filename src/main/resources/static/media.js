@@ -662,6 +662,21 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     arrivals = null;
   }
 
+  // A video tile asks for its first frame only when it comes near the screen, as the pictures do (loading=lazy),
+  // so opening the app doesn't fetch part of every video in the library.
+  var videoWatch = window.IntersectionObserver ? new IntersectionObserver(function (seen) {
+    seen.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      videoWatch.unobserve(e.target);
+      e.target.src = e.target.__src;
+    });
+  }, { root: $('page'), rootMargin: '600px 0px' }) : null;
+  function nearScreen(v, src) {
+    if (!videoWatch) { v.src = src; return; }
+    v.__src = src;
+    videoWatch.observe(v);
+  }
+
   function card(g, f, index) {
     var href = seen(g, f);
     var shot = document.createElement('button');
@@ -674,11 +689,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       // preload=metadata fetches a few KB, not the whole file; the #t=0.1 fragment is what makes
       // Safari paint a first frame instead of a black rectangle.
       var v = document.createElement('video');
-      v.src = href + '#t=0.1';
       v.preload = 'metadata';
       v.muted = true;
       v.playsInline = true;
       shot.appendChild(v);
+      nearScreen(v, href + '#t=0.1');
       var play = document.createElement('span');
       play.className = 'play';
       play.setAttribute('aria-hidden', 'true');
