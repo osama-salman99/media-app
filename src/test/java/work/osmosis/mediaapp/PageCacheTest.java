@@ -30,7 +30,7 @@ class PageCacheTest {
     @Test
     void thePageMayBeRestoredItsReleasedFilesKeptAndTheApiNeverStored() throws Exception {
         // With the release in the address, they are kept by the phone (never by Cloudflare).
-        for (String file : new String[] {"/media.css?v=v9", "/brand.css?v=v9", "/media.js?v=v9"}) {
+        for (String file : new String[] {"/media.css?v=v9", "/brand.css?v=v9", "/media.js?v=v9", "/favicon.svg?v=v9"}) {
             mvc.perform(get(file).cookie(TestCookies.owner()).accept(MediaType.ALL))
                     .andExpect(status().isOk())
                     .andExpect(header().string("Cache-Control", "private, max-age=31536000, immutable"));
@@ -41,8 +41,9 @@ class PageCacheTest {
                 // The page asks for its files with the release in the address.
                 .andExpect(content().string(Matchers.containsString("/media.js?v=")))
                 .andExpect(content().string(Matchers.containsString("/media.css?v=")))
-                .andExpect(content().string(Matchers.containsString("/brand.css?v=")));
-        for (String file : new String[] {"/media.css", "/brand.css", "/media.js", "/media.js?v=", "/api/media", "/api/media?v=v9"}) {
+                .andExpect(content().string(Matchers.containsString("/brand.css?v=")))
+                .andExpect(content().string(Matchers.containsString("/favicon.svg?v=")));
+        for (String file : new String[] {"/media.css", "/brand.css", "/media.js", "/media.js?v=", "/favicon.svg", "/api/media", "/api/media?v=v9"}) {
             mvc.perform(get(file).cookie(TestCookies.owner()).accept(MediaType.ALL))
                     .andExpect(status().isOk())
                     .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")));
