@@ -37,7 +37,7 @@ class PageCacheTest {
         }
         mvc.perform(get("/").cookie(TestCookies.owner()).accept(MediaType.TEXT_HTML, MediaType.ALL))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Cache-Control", "no-cache"))
+                .andExpect(header().string("Cache-Control", "private, no-cache"))
                 // The page asks for its files with the release in the address.
                 .andExpect(content().string(Matchers.containsString("/media.js?v=")))
                 .andExpect(content().string(Matchers.containsString("/media.css?v=")))
@@ -69,7 +69,7 @@ class PageCacheTest {
     @Test
     void theSignInsAnswerForAReleasedFileIsNeverKept() throws Exception {
         // Kept for a year, a redirect to the sign-in would stand in for the script until the next release.
-        for (String file : new String[] {"/media.js?v=v9", "/media.css?v=v9"}) {
+        for (String file : new String[] {"/media.js?v=v9", "/media.css?v=v9", "/"}) {
             mvc.perform(get(file).accept(MediaType.ALL))
                     .andExpect(status().is3xxRedirection())
                     .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")))
