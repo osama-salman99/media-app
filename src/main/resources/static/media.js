@@ -97,6 +97,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
   function showSignedOut() {
     signedOut = true;
+    if (snap) snap.forget();
     hideToast();
     document.body.classList.add('signed-out');
     $('signedout').hidden = false;
@@ -860,49 +861,99 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     }, function () { return api('/api/media'); });
   }
 
+  /* The home-screen app keeps the last library it was sent on the phone (the shared opening's osmosisSnap: the list of
+     batches and files only, never a picture), so opening it again draws the batches at once and the opening starts on
+     them instead of a round trip later. The fresh answer follows: kept as well, and drawn in place only when it differs,
+     after the opening has finished, so nothing swaps while the parts are still settling. Without osmosisSnap (a browser
+     tab, an older copy of the opening) the page waits for the answer as before. */
+  var snap = window.osmosisSnap || null;
+  var SNAP = 'media', SNAP_AGE = 7 * 864e5, SNAP_MAX = 250000;
+  var shownText = null;   // the answer the library on screen was drawn from
+  var fresh = false;      // an answer has arrived since the page opened (not only the kept copy)
+  function keep(text) {
+    if (!snap) return;
+    if (text.length <= SNAP_MAX) snap.keep(SNAP, text);
+    else snap.forget();   // too big to be worth keeping: nothing older stays behind either
+  }
+  function drawKept() {
+    var text = snap && snap.get(SNAP, SNAP_AGE);
+    if (!text) return;
+    var d;
+    try { d = JSON.parse(text); } catch (e) { snap.forget(); return; }
+    draw(d, text);
+    snap.drawn();
+  }
+
+  function draw(d, text) {
+    var before = groups.length ? groups : null, next = d.groups || [];
+    if (before) {
+      var had = new Set(), hadFiles = new Set();
+      before.forEach(function (g) {
+        had.add(g.slug || 'unlabelled');
+        g.files.forEach(function (f) { hadFiles.add(tileKey(g, f)); });
+      });
+      arrivals = { groups: new Set(), files: new Set() };
+      next.forEach(function (g) {
+        if (!had.has(g.slug || 'unlabelled')) arrivals.groups.add(g.slug || 'unlabelled');
+        g.files.forEach(function (f) { if (!hadFiles.has(tileKey(g, f))) arrivals.files.add(tileKey(g, f)); });
+      });
+    }
+    groups = next;
+    shownText = text;
+    loaded = true;
+    els.labels.innerHTML = '';
+    groups.forEach(function (g) {
+      var o = document.createElement('option');
+      o.value = g.label;
+      els.labels.appendChild(o);
+    });
+    renderTotals();
+    render();
+    updateHint();
+  }
+
   function refresh() {
     return firstList()
       .then(function (r) {
-        if (!r.ok) throw new Error(r.status);
-        return r.json();
+        if (!r.ok) { if (r.status === 403 && snap) snap.forget(); throw new Error(r.status); }
+        return r.text();
       })
-      .then(function (d) {
-        var before = groups.length ? groups : null, next = d.groups || [];
-        if (before) {
-          var had = new Set(), hadFiles = new Set();
-          before.forEach(function (g) {
-            had.add(g.slug || 'unlabelled');
-            g.files.forEach(function (f) { hadFiles.add(tileKey(g, f)); });
-          });
-          arrivals = { groups: new Set(), files: new Set() };
-          next.forEach(function (g) {
-            if (!had.has(g.slug || 'unlabelled')) arrivals.groups.add(g.slug || 'unlabelled');
-            g.files.forEach(function (f) { if (!hadFiles.has(tileKey(g, f))) arrivals.files.add(tileKey(g, f)); });
-          });
-        }
-        groups = next;
-        loaded = true;
+      .then(function (text) {
+        var d = JSON.parse(text);
+        keep(text);
+        var first = !fresh;
+        fresh = true;
         retryIn = 0;
-        els.labels.innerHTML = '';
-        groups.forEach(function (g) {
-          var o = document.createElement('option');
-          o.value = g.label;
-          els.labels.appendChild(o);
-        });
-        renderTotals();
-        render();
-        updateHint();
+        clearTimeout(retryTimer);
+        if (text === shownText) return;
+        // The kept library is on screen and the opening may still be moving it: the new one waits until it is done.
+        if (first && shownText !== null && window.osmosisStartDone) {
+          return window.osmosisStartDone.then(function () { draw(d, text); });
+        }
+        draw(d, text);
       })
       .catch(function (e) {
-        // Signed out: the library already on screen stays (the card says what to do); a first open
-        // has nothing to keep.
-        if (e === SIGNED_OUT) { if (!loaded) els.list.innerHTML = '<p class="empty">Signed out.</p>'; return; }
+        // Signed out: a library this page was sent stays (the card says what to do). Only a kept copy on screen, or a
+        // first open: nothing is shown, since nothing confirmed it may be seen.
+        if (e === SIGNED_OUT) {
+          if (!fresh) {
+            groups = []; shownText = null; loaded = false; secs.clear(); shots.clear();
+            els.list.innerHTML = '<p class="empty">Signed out.</p>';
+            renderTotals();
+          }
+          return;
+        }
         // No connection, or Media itself not answering (a failed request vs. an error answer): each says which,
         // since only the first is something to fix on the phone. A library already on screen stays as it was;
         // a first open gets a way to try again, and tries by itself (soon, then less often, and once back online).
+        // A kept library with no answer yet stays too, and the page keeps trying quietly until one comes.
         var offline = e instanceof TypeError || navigator.onLine === false;
-        if (loaded) { tell(offline ? 'Can\u2019t refresh: no connection.' : 'Can\u2019t refresh: Media isn\u2019t answering.', 'err'); return; }
-        els.list.innerHTML = '<div class="empty">' + (offline ? 'Can\u2019t reach Media.' : 'Media isn\u2019t answering.')
+        if (loaded) {
+          if (fresh || !retryIn) tell(offline ? 'Can’t refresh: no connection.' : 'Can’t refresh: Media isn’t answering.', 'err');
+          if (!fresh) retryLater();
+          return;
+        }
+        els.list.innerHTML = '<div class="empty">' + (offline ? 'Can’t reach Media.' : 'Media isn’t answering.')
           + '<button type="button" class="retry" id="retry">Try again</button></div>';
         $('retry').addEventListener('click', function () {
           this.disabled = true; this.textContent = 'Trying';
@@ -915,7 +966,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function retryLater() {
     clearTimeout(retryTimer);
     retryIn = Math.min(retryIn ? retryIn * 2 : 2, 30);
-    retryTimer = setTimeout(function () { if (!loaded && !signedOut && !document.hidden) refresh(); }, retryIn * 1000);
+    retryTimer = setTimeout(function () { if (!fresh && !signedOut && !document.hidden) refresh(); }, retryIn * 1000);
   }
 
   /* ── viewer ────────────────────────────────────────────────────────────── */
@@ -1278,7 +1329,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   document.addEventListener('visibilitychange', function () {
     els.field.classList.toggle('rest', document.hidden);
     if (document.hidden) { hiddenAt = Date.now(); return; }
-    if (((hiddenAt && Date.now() - hiddenAt > 30000) || !loaded) && !signedOut) refresh();
+    if (((hiddenAt && Date.now() - hiddenAt > 30000) || !fresh) && !signedOut) refresh();
   });
 
   // Coming back to a tab the browser had put to sleep restores the page as it was
@@ -1287,9 +1338,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   window.addEventListener('pageshow', function (e) {
     if (e.persisted) refresh();
   });
-  window.addEventListener('online', function () { if (!loaded && !signedOut) refresh(); });
+  window.addEventListener('online', function () { if (!fresh && !signedOut) refresh(); });
 
   renderStage();
   updateHint();
+  drawKept();
   refresh();
 })();
