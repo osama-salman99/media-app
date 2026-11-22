@@ -882,6 +882,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         }
         groups = next;
         loaded = true;
+        retryIn = 0;
         els.labels.innerHTML = '';
         groups.forEach(function (g) {
           var o = document.createElement('option');
@@ -896,16 +897,25 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         // Signed out: the library already on screen stays (the card says what to do); a first open
         // has nothing to keep.
         if (e === SIGNED_OUT) { if (!loaded) els.list.innerHTML = '<p class="empty">Signed out.</p>'; return; }
-        // Offline or the server away: a library already on screen stays as it was, with a word that it
-        // may be out of date; a first open gets a way to try again (and tries by itself once back online).
-        if (loaded) { tell('Could not refresh. Check your connection.', 'err'); return; }
-        els.list.innerHTML = '<div class="empty">Could not load the library.'
+        // No connection, or Media itself not answering (a failed request vs. an error answer): each says which,
+        // since only the first is something to fix on the phone. A library already on screen stays as it was;
+        // a first open gets a way to try again, and tries by itself (soon, then less often, and once back online).
+        var offline = e instanceof TypeError || navigator.onLine === false;
+        if (loaded) { tell(offline ? 'Can\u2019t refresh: no connection.' : 'Can\u2019t refresh: Media isn\u2019t answering.', 'err'); return; }
+        els.list.innerHTML = '<div class="empty">' + (offline ? 'Can\u2019t reach Media.' : 'Media isn\u2019t answering.')
           + '<button type="button" class="retry" id="retry">Try again</button></div>';
         $('retry').addEventListener('click', function () {
           this.disabled = true; this.textContent = 'Trying';
           refresh();
         });
+        retryLater();
       });
+  }
+  var retryIn = 0, retryTimer = 0;
+  function retryLater() {
+    clearTimeout(retryTimer);
+    retryIn = Math.min(retryIn ? retryIn * 2 : 2, 30);
+    retryTimer = setTimeout(function () { if (!loaded && !signedOut && !document.hidden) refresh(); }, retryIn * 1000);
   }
 
   /* ── viewer ────────────────────────────────────────────────────────────── */
@@ -1268,7 +1278,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   document.addEventListener('visibilitychange', function () {
     els.field.classList.toggle('rest', document.hidden);
     if (document.hidden) { hiddenAt = Date.now(); return; }
-    if (hiddenAt && Date.now() - hiddenAt > 30000 && !signedOut) refresh();
+    if (((hiddenAt && Date.now() - hiddenAt > 30000) || !loaded) && !signedOut) refresh();
   });
 
   // Coming back to a tab the browser had put to sleep restores the page as it was
