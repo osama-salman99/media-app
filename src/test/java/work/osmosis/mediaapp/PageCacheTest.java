@@ -50,6 +50,22 @@ class PageCacheTest {
     }
 
     @Test
+    void aReopenOfTheUnchangedPageIsAnsweredNotModified() throws Exception {
+        // Cloudflare strips ETags, so the page's date is what lets a reopen skip downloading it again.
+        String date = mvc.perform(get("/").cookie(TestCookies.owner()).accept(MediaType.TEXT_HTML))
+                .andExpect(status().isOk())
+                .andExpect(header().exists("Last-Modified"))
+                .andReturn().getResponse().getHeader("Last-Modified");
+        mvc.perform(get("/").cookie(TestCookies.owner()).accept(MediaType.TEXT_HTML).header("If-Modified-Since", date))
+                .andExpect(status().isNotModified())
+                .andExpect(content().string(""));
+        mvc.perform(get("/").cookie(TestCookies.owner()).accept(MediaType.TEXT_HTML)
+                        .header("If-Modified-Since", "Mon, 01 Jan 2024 00:00:00 GMT"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(Matchers.containsString("/media.js?v=")));
+    }
+
+    @Test
     void theSignInsAnswerForAReleasedFileIsNeverKept() throws Exception {
         // Kept for a year, a redirect to the sign-in would stand in for the script until the next release.
         for (String file : new String[] {"/media.js?v=v9", "/media.css?v=v9"}) {

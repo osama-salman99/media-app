@@ -5,10 +5,12 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.WebRequest;
 
 /**
  * Serves the one page this app has.
@@ -33,8 +35,17 @@ public class PageController {
         }
     }
 
+    /**
+     * When this copy started, to the second: the page changes only with a release, which always starts a new copy. The
+     * date lets a reopen be answered "not modified" with no body; Cloudflare strips ETags but passes this date on.
+     */
+    private final long started = System.currentTimeMillis() / 1000 * 1000;
+
     @GetMapping(value = "/", produces = MediaType.TEXT_HTML_VALUE)
-    public ResponseEntity<String> page() {
-        return ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(page);
+    public ResponseEntity<String> page(WebRequest request) {
+        if (request.checkNotModified(started)) {
+            return ResponseEntity.status(HttpStatus.NOT_MODIFIED).cacheControl(CacheControl.noCache()).lastModified(started).build();
+        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noCache()).lastModified(started).body(page);
     }
 }
