@@ -910,7 +910,38 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     renderTotals();
     render();
     updateHint();
+    if (!placed) backInPlace();
   }
+
+  /* Where the library was scrolled to and which batches were folded, kept for this visit (sessionStorage), so when
+     iOS has thrown the page away in the background and starts it again, or the page is reloaded, it comes back where
+     it was instead of at the top with every batch open. A fresh start of the app has nothing kept and opens at the top. */
+  var PLACE = 'media-place', placed = false;
+  function backInPlace() {
+    placed = true;
+    var at = null;
+    try { at = JSON.parse(sessionStorage.getItem(PLACE) || 'null'); } catch (e) {}
+    if (!at) return;
+    var folded = at.collapsed || {}, changed = false;
+    Object.keys(folded).forEach(function (k) { if (folded[k] && secs.has(k) && !collapsed[k]) { collapsed[k] = true; changed = true; } });
+    if (changed) {
+      secs.forEach(function (sec, k) {
+        if (!collapsed[k]) return;
+        var grid = sec.querySelector(':scope > .grid');
+        if (grid) grid.hidden = true;
+        sec.__sig = null;   // the heading is drawn again, closed
+      });
+      render();
+    }
+    if (at.top > 0) $('page').scrollTop = at.top;
+  }
+  function rememberPlace() {
+    if (!placed) return;   // nothing drawn yet: keep what an earlier visit left
+    try { sessionStorage.setItem(PLACE, JSON.stringify({ top: Math.round($('page').scrollTop), collapsed: collapsed })); } catch (e) {}
+  }
+  var placeTimer = 0;
+  $('page').addEventListener('scroll', function () { clearTimeout(placeTimer); placeTimer = setTimeout(rememberPlace, 250); }, { passive: true });
+  window.addEventListener('pagehide', rememberPlace);
 
   function refresh() {
     return firstList()
@@ -1328,7 +1359,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var hiddenAt = 0;
   document.addEventListener('visibilitychange', function () {
     els.field.classList.toggle('rest', document.hidden);
-    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (document.hidden) { hiddenAt = Date.now(); rememberPlace(); return; }
+    // Back after a night away, "Today" on a batch is yesterday now: the dates are redrawn from the clock at once.
+    if (loaded) render();
     if (((hiddenAt && Date.now() - hiddenAt > 30000) || !fresh) && !signedOut) refresh();
   });
 
