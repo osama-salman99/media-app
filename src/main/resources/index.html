@@ -6,6 +6,9 @@
 <meta name="color-scheme" content="light dark">
 <!-- The page's own background, before anything else arrives, so iOS never shows a blank light frame while it opens. -->
 <style>html{background:#120E1A}@media (prefers-color-scheme: light){html{background:#F5F1FA}}</style>
+<!-- The library is asked for first, while the opening script and the stylesheets are still on their way. The start-up
+     code takes this answer (same options as its own call, so signing out still shows as a redirect). -->
+<script>try { window.__boot = fetch('/api/media', { credentials: 'same-origin', redirect: 'manual' }); window.__boot.catch(function () {}); } catch (e) {}</script>
 <!-- Opening from the home screen: the parts settle into place like iOS after unlocking; light mode fades up from dark. -->
 <script src="https://example.test/osmosis-start.js?2"></script>
 <script>

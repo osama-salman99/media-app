@@ -833,8 +833,20 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     }).catch(failed('Delete'));
   }
 
+  // The first load takes the answer the page asked for at the top of its head (index.html), so the library is on its
+  // way before the stylesheets and this script arrive; if that call failed or is missing, it asks again.
+  function firstList() {
+    var boot = window.__boot;
+    window.__boot = null;
+    if (!boot) return api('/api/media');
+    return boot.then(function (r) {
+      if (r.type === 'opaqueredirect' || r.status === 401) { showSignedOut(); throw SIGNED_OUT; }
+      return r;
+    }, function () { return api('/api/media'); });
+  }
+
   function refresh() {
-    return api('/api/media')
+    return firstList()
       .then(function (r) {
         if (!r.ok) throw new Error(r.status);
         return r.json();
