@@ -214,6 +214,14 @@
 <div id="osmosis-ver" title="">@OSMOSIS_VERSION@</div>
 <script src="https://example.test/osmosis-badge.js"></script>
 <script src="https://example.test/osmosis-fit.js" defer></script>
+<!-- Shown while files are dragged over the page: where they will go. -->
+<div class="dropzone" id="dropzone" aria-hidden="true">
+  <span class="dropzone-chip">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M12 4L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>
+    <span id="dropzoneText">Drop to add</span>
+  </span>
+</div>
+
 <script src="https://example.test/osmosis-sheet.js" defer></script>
 
 <script src="/media.js?v=@OSMOSIS_VERSION@"></script>

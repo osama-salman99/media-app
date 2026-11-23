@@ -171,8 +171,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // picker to add "one more") should not upload twice.
   function keyOf(f) { return f.name + '\u0000' + f.size + '\u0000' + (f.lastModified || 0); }
 
-  function add(fileList) {
-    if (!fileList || !fileList.length) return;
+  function add(fileList, into) {
+    if (!fileList || !fileList.length) return 0;
     var seen = {}, i;
     for (i = 0; i < staged.length; i++) seen[staged[i].key] = true;
     var added = 0;
@@ -183,12 +183,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       staged.push({
         file: f,
         key: k,
+        batch: into == null ? null : into,
         url: isDisplayableImage(f.name) ? URL.createObjectURL(f) : null
       });
       added++;
     }
     renderStage();
     say(added ? '' : 'Already added.', added ? null : 'err');
+    return added;
   }
 
   function removeAt(i) {
@@ -371,7 +373,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       xhr.withCredentials = true;
       xhr.setRequestHeader('Content-Type', 'application/octet-stream');
       xhr.setRequestHeader('X-File-Name', encodeURIComponent(s.file.name));
-      xhr.setRequestHeader('X-Batch', encodeURIComponent(batch));
+      xhr.setRequestHeader('X-Batch', encodeURIComponent(s.batch == null ? batch : s.batch));
       show(s.held);
       xhr.upload.onprogress = function (e) { if (e.lengthComputable) show(s.held + e.loaded); };
 
@@ -1284,17 +1286,138 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   els.search.addEventListener('input', render);
   els.sort.addEventListener('change', render);
 
-  ['dragenter', 'dragover'].forEach(function (t) {
-    els.drop.addEventListener(t, function (e) { e.preventDefault(); els.drop.classList.add('over'); });
-  });
-  ['dragleave', 'drop'].forEach(function (t) {
-    els.drop.addEventListener(t, function (e) { e.preventDefault(); els.drop.classList.remove('over'); });
-  });
-  els.drop.addEventListener('drop', function (e) { add(e.dataTransfer.files); });
+  /* ── dropping and pasting files ──
+     Files dropped anywhere on the page are added, not only on the box: a frame round the window shows
+     it will take them. Dropped on a batch in the library, they go straight up into that batch, since
+     where they belong is already said. A dropped folder brings every file inside it, and its name
+     becomes the batch name when none is typed. A pasted screenshot or copied file is added too. */
+  var zone = $('dropzone'), zoneText = $('dropzoneText');
+  var dragDepth = 0, dragWatch = 0, dragOn = null;
+  function carriesFiles(e) {
+    var t = e.dataTransfer && e.dataTransfer.types;
+    return !!t && Array.prototype.indexOf.call(t, 'Files') !== -1;
+  }
+  function takesDrops() { return !signedOut && !view; }
+  // The batch under the pointer, when a drop there can go straight up: not while other chosen files
+  // wait for Upload, which would leave them behind.
+  function batchUnder(e) {
+    if (staged.length && !sending) return null;
+    var sec = e.target && e.target.closest ? e.target.closest('#list .group') : null;
+    return sec && sec.__g ? sec : null;
+  }
+  function dragShow(sec) {
+    document.body.classList.add('dragging');
+    els.drop.classList.add('over');
+    if (sec !== dragOn) {
+      if (dragOn) dragOn.classList.remove('drop-into');
+      dragOn = sec;
+      if (sec) sec.classList.add('drop-into');
+    }
+    zone.classList.toggle('on-batch', !!sec);
+    zoneText.textContent = sec ? 'Add to ' + sec.__g.label : 'Drop to add';
+  }
+  function dragHide() {
+    dragDepth = 0;
+    clearTimeout(dragWatch);
+    document.body.classList.remove('dragging');
+    els.drop.classList.remove('over');
+    if (dragOn) dragOn.classList.remove('drop-into');
+    dragOn = null;
+  }
+  // A drag that leaves the window, or is called off with Escape, does not always say so; one that has
+  // gone quiet for a moment is over.
+  function dragAlive() { clearTimeout(dragWatch); dragWatch = setTimeout(dragHide, 900); }
 
-  // Dropping anywhere else must not make the browser navigate to the file and lose the page.
-  ['dragover', 'drop'].forEach(function (t) {
-    window.addEventListener(t, function (e) { e.preventDefault(); });
+  window.addEventListener('dragenter', function (e) {
+    e.preventDefault();
+    if (!carriesFiles(e) || !takesDrops()) return;
+    dragDepth++;
+    dragShow(batchUnder(e));
+    dragAlive();
+  });
+  // Dropping anything anywhere must not make the browser open the file and lose the page.
+  window.addEventListener('dragover', function (e) {
+    e.preventDefault();
+    if (!carriesFiles(e) || !takesDrops()) { if (e.dataTransfer) e.dataTransfer.dropEffect = 'none'; return; }
+    e.dataTransfer.dropEffect = 'copy';
+    dragShow(batchUnder(e));
+    dragAlive();
+  });
+  window.addEventListener('dragleave', function (e) {
+    if (!carriesFiles(e)) return;
+    if (--dragDepth <= 0) dragHide();
+  });
+  window.addEventListener('drop', function (e) {
+    e.preventDefault();
+    var sec = dragOn;
+    dragHide();
+    if (!carriesFiles(e) || !takesDrops()) return;
+    // The folders have to be asked for now: the drop's list empties once this handler returns.
+    var dt = e.dataTransfer, entries = [], folder = null;
+    if (dt.items && dt.items.length && dt.items[0].webkitGetAsEntry) {
+      for (var i = 0; i < dt.items.length; i++) {
+        var en = dt.items[i].kind === 'file' ? dt.items[i].webkitGetAsEntry() : null;
+        if (en) entries.push(en);
+      }
+    }
+    var dirs = entries.filter(function (en) { return en.isDirectory; });
+    if (dirs.length === 1) folder = dirs[0].name;
+    var got = dirs.length ? filesIn(entries) : Promise.resolve([].slice.call(dt.files));
+    got.then(function (files) { take(files, sec ? sec.__g : null, folder, !!dirs.length); });
+  });
+
+  // Files a computer leaves in folders for itself, never something to keep.
+  function junk(name) { return name.charAt(0) === '.' || /^(thumbs\.db|desktop\.ini)$/i.test(name); }
+  function filesIn(entries) {
+    var out = [];
+    function walk(en) {
+      if (junk(en.name)) return Promise.resolve();
+      if (en.isFile) return new Promise(function (ok) { en.file(function (f) { out.push(f); ok(); }, function () { ok(); }); });
+      var reader = en.createReader();
+      // A folder is read a hundred or so entries at a time, until it answers with none.
+      return new Promise(function (ok) {
+        (function more() {
+          reader.readEntries(function (list) {
+            if (!list.length) { ok(); return; }
+            Promise.all(list.map(walk)).then(more);
+          }, function () { ok(); });
+        })();
+      });
+    }
+    return Promise.all(entries.map(walk)).then(function () {
+      return out.sort(function (a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true }); });
+    });
+  }
+
+  // Where dropped or pasted files go. On a batch: straight up into it. Anywhere else: into the queue,
+  // with the upload panel in view so Upload is the next tap.
+  function take(files, g, folder, fromFolder) {
+    if (!files.length) { tell(fromFolder ? 'That folder is empty.' : 'Nothing to add.', 'err'); return; }
+    if (g) {
+      var n = add(files, g.slug ? g.label : '');
+      if (!n) return;
+      if (sending) { tell(plural(n, 'file') + ' more for ' + g.label + '.'); return; }
+      send();
+      return;
+    }
+    if (folder && !els.label.value.trim() && !sending) { els.label.value = folder; updateHint(); }
+    if (add(files)) openSheet();
+  }
+
+  // A pasted screenshot arrives as "image.png" every time; a name with its time tells them apart.
+  function pastedName(f) {
+    var m = /^image\.(png|jpe?g|gif|webp)$/i.exec(f.name);
+    if (!m) return f;
+    var d = new Date(), two = function (x) { return ('0' + x).slice(-2); };
+    var name = 'Pasted ' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate())
+      + ' ' + two(d.getHours()) + '.' + two(d.getMinutes()) + '.' + two(d.getSeconds()) + '.' + m[1].toLowerCase();
+    return new File([f], name, { type: f.type, lastModified: f.lastModified });
+  }
+  document.addEventListener('paste', function (e) {
+    var dt = e.clipboardData;
+    if (!takesDrops() || !dt || !dt.files || !dt.files.length) return;
+    e.preventDefault();
+    take([].map.call(dt.files, pastedName), null, null, false);
   });
 
   els.viewerClose.onclick = closeViewer;

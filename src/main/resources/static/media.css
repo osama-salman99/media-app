@@ -427,6 +427,35 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 }
 #drop .big   { font-size: 15px; font-weight: 800; letter-spacing: -.015em; }
 
+/* Files dragged over the page: a frame round the window, or round the batch they would go into. */
+.dropzone {
+  position: fixed; z-index: 50; pointer-events: none;
+  top: max(10px, env(safe-area-inset-top)); bottom: max(10px, env(safe-area-inset-bottom));
+  left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right));
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 26px;
+  border: 2px dashed var(--amber-ink); border-radius: 24px;
+  background: color-mix(in srgb, var(--amber) 7%, transparent);
+  opacity: 0; visibility: hidden;
+  transition: opacity 160ms ease, visibility 0s linear 160ms, border-color 160ms ease, background 160ms ease;
+}
+body.dragging .dropzone { opacity: 1; visibility: visible; transition: opacity 160ms ease, border-color 160ms ease, background 160ms ease; }
+.dropzone.on-batch { border-color: transparent; background: transparent; }
+.dropzone-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  max-width: min(420px, 100%); padding: 11px 18px; border-radius: 999px;
+  font-size: 15px; font-weight: 800; letter-spacing: -.01em; color: #120E1A;
+  background: color-mix(in srgb, var(--amber) 88%, var(--deep));
+  box-shadow: 0 10px 30px rgba(0,0,0,.28);
+}
+.dropzone-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dropzone-chip svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.group.drop-into {
+  border-radius: 16px;
+  outline: 2px solid var(--amber-ink); outline-offset: 4px;
+  background: color-mix(in srgb, var(--amber) 8%, transparent);
+}
+@media (prefers-reduced-motion: reduce) { .dropzone, body.dragging .dropzone { transition: none; } }
+
 /* ── the staged batch ────────────────────────────────────────────────────── */
 
 .stage { margin-top: 16px; }
