@@ -183,17 +183,13 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 }
 #page::-webkit-scrollbar { display: none; }
 /* The form scrolls with the library rather than staying pinned, so the page scrolls as one and a form
-   grown taller than a short screen never has its bottom out of reach. From 1120px the page widens to 1440px, so a computer or a tablet
-   held sideways shows more pictures to a row. */
+   grown taller than a short screen never has its bottom out of reach. From 1120px the page fills the window's width, so a computer
+   or a tablet held sideways shows more pictures to a row. */
 @media (min-width: 920px) {
   .cols { grid-template-columns: 344px minmax(0, 1fr); }
 }
 @media (min-width: 1120px) {
-  .wrap { max-width: 1440px; }
-}
-/* A big monitor: the library takes the extra width, a few more pictures to a row. */
-@media (min-width: 1800px) {
-  .wrap { max-width: 1840px; }
+  .wrap { max-width: none; }
 }
 
 /* ── glass ───────────────────────────────────────────────────────────────── */
@@ -1042,20 +1038,24 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
 
 /* Under the zoom below, 100vh and 100vw still mean the screen's own size, and the zoom scales them up
    again, so the page would run off the screen. Sizes taken from the window are divided by the zoom. */
-@media (min-width: 2880px) {
-  html { --z: 1.5; }
+html { --z: 1; }   /* not :root, which would outrank the html rules below that set it */
+@media (min-width: 1800px) and (min-height: 1000px) {
   body { height: calc(100vh / var(--z)); height: calc(100dvh / var(--z)); }
   #page {
     margin: 0 calc(50% - 50vw / var(--z));
     padding-left: calc(50vw / var(--z) - 50%); padding-right: calc(50vw / var(--z) - 50%);
   }
+  /* The pictures grow less than the rest of the page, so a big screen shows more of them to a row. */
+  .grid { grid-template-columns: repeat(auto-fill, minmax(calc(158px / sqrt(var(--z))), 1fr)); }
 }
-@media (min-width: 2880px) and (display-mode: standalone) {
+@media (min-width: 1800px) and (min-height: 1000px) and (display-mode: standalone) {
   body, .wrap { height: calc(100vh / var(--z)); }
   html #osmosis-ver { bottom: calc(24px + 100% - 100vh / var(--z)); }
 }
-@media (min-width: 3600px) { html { --z: 2; } }
 
-/* Very large screens (4K at 100%, TVs): the page scales up as a whole. */
-@media (min-width: 2880px) { html { zoom: 1.5; } }
-@media (min-width: 3600px) { html { zoom: 2; } }
+/* Big monitors and TVs: the page grows as a whole to fill the screen. */
+@media (min-width: 1800px) and (min-height: 1000px) { html { zoom: 1.25; --z: 1.25; } }
+@media (min-width: 2160px) and (min-height: 1200px) { html { zoom: 1.5; --z: 1.5; } }
+@media (min-width: 2520px) and (min-height: 1400px) { html { zoom: 1.75; --z: 1.75; } }
+@media (min-width: 2880px) and (min-height: 1600px) { html { zoom: 2; --z: 2; } }
+@media (min-width: 3600px) and (min-height: 2000px) { html { zoom: 2.5; --z: 2.5; } }
