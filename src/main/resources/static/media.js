@@ -31,6 +31,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     viewerDel: $('viewerDel'), viewerDlText: $('viewerDlText'),
     uploader: $('uploader'), sheetClose: $('sheetClose'), scrim: $('scrim'),
     addFab: $('addFab'), addFabText: $('addFabText'),
+    pickBtn: $('pickBtn'), pickbar: $('pickbar'), pickCount: $('pickCount'), pickMove: $('pickMove'), pickOff: $('pickOff'),
+    mover: $('mover'), moverTitle: $('moverTitle'), moverClose: $('moverClose'), moverName: $('moverName'),
+    moverNew: $('moverNew'), moverList: $('moverList'), viewerMove: $('viewerMove'),
     field: $('field')
   };
   var fill = els.bar.firstElementChild;
@@ -489,6 +492,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var shots = new Map();    // tile element by batch and file
   var secs = new Map();     // batch section by batch key
   var arrivals = null;      // after a refresh: the batches and files that weren't there before
+  var picking = false, picks = new Map();   // picking files to move: tile key -> { g, f }
+  var moving = null;        // the files the move panel is for ({ files: [{ g, f }], from }), while it is open
   function still() { return matchMedia('(prefers-reduced-motion: reduce)').matches || !document.body.animate; }
   function tileKey(g, f) { return (g.slug || 'unlabelled') + '\u0000' + f.name + '\u0000' + f.size; }
   var EASE = 'cubic-bezier(.2,.8,.2,1)';
@@ -574,7 +579,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     tw.type = 'button';
     tw.className = 'fold' + (collapsed[key] ? ' closed' : '');
     tw.setAttribute('aria-expanded', collapsed[key] ? 'false' : 'true');
-    tw.onclick = function () { fold(sec, sec.__g, key, tw); };
+    tw.onclick = function () { if (picking) pickAll(sec); else fold(sec, sec.__g, key, tw); };
     var chev = document.createElement('span');
     chev.className = 'chev';
     chev.setAttribute('aria-hidden', 'true');
@@ -590,6 +595,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     title.appendChild(meta);
     tw.appendChild(chev);
     tw.appendChild(title);
+    var all = document.createElement('span');
+    all.className = 'pick-all';
+    all.setAttribute('aria-hidden', 'true');
+    tw.appendChild(all);
 
     // Rename and Delete batch are rare, so they wait behind one button instead of sitting on every heading.
     var more = document.createElement('button');
@@ -657,6 +666,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var live = new Set();
     groups.forEach(function (g) { g.files.forEach(function (f) { live.add(tileKey(g, f)); }); });
     shots.forEach(function (_, k) { if (!live.has(k)) shots.delete(k); });
+    picks.forEach(function (_, k) { if (!live.has(k)) picks.delete(k); });
+    pickShow();
 
     if (arrivals && !still()) {
       grow.forEach(function (sec) { heightTo(sec, true); });
@@ -691,6 +702,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     shot.className = 'shot';
     shot.setAttribute('aria-label', 'Open ' + f.name);
     shot.onclick = function () { openViewer(g, index); };
+    shot.__f = f;
+    if (picks.has(tileKey(g, f))) shot.classList.add('picked');
 
     if (isVideo(f.name)) {
       // preload=metadata fetches a few KB, not the whole file; the #t=0.1 fragment is what makes
@@ -760,6 +773,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (g.slug) item('Add files here', '', function () { addTo(g); });
     if (g.slug) item('Download all', '', function () { downloadAll(g); });
     item('Rename batch', '', function () { rename(g); });
+    item('Move files', '', function () { movePick(g); });
     if (g.slug) item('Delete batch', 'danger', function () { deleteGroup(g); });
     document.body.appendChild(el);
     var z = pageZoom(), b = from.getBoundingClientRect(), h = el.offsetHeight, w = el.offsetWidth;
@@ -1241,28 +1255,36 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
   function openSheet() {
     if (!narrow.matches) return;
-    clearTimeout(scrimOut);
-    els.scrim.classList.remove('out');
-    els.scrim.hidden = false;
+    scrimShow(false);
     shown = true;
     els.uploader.classList.add('open');
     document.body.classList.add('sheet-open');
     var c = moves();
     if (c) c.open();
   }
-  function closeSheet(ms) {
-    fromFab = false;
-    var c = shown && els.uploader.osmosisSheet;
-    shown = false;
-    // How long the sheet takes to go: a drag that pulled it away says, a tap takes the usual time.
-    ms = typeof ms === 'number' ? ms : (c ? 320 : 220);
-    // The backdrop fades out with the sheet going down, rather than vanishing under it.
+  // The backdrop fades out with the sheet going down, rather than vanishing under it.
+  function scrimHide(ms) {
     if (!els.scrim.hidden && !still() && ms > 0) {
       els.scrim.classList.add('out');
       els.scrim.style.animationDuration = Math.min(ms, 320) + 'ms';
       clearTimeout(scrimOut);
-      scrimOut = setTimeout(function () { els.scrim.hidden = true; els.scrim.classList.remove('out'); els.scrim.style.animationDuration = ''; }, Math.min(ms, 320));
-    } else els.scrim.hidden = true;
+      scrimOut = setTimeout(function () { els.scrim.hidden = true; els.scrim.classList.remove('out', 'over'); els.scrim.style.animationDuration = ''; }, Math.min(ms, 320));
+    } else { els.scrim.hidden = true; els.scrim.classList.remove('over'); }
+  }
+  function scrimShow(over) {
+    clearTimeout(scrimOut);
+    els.scrim.classList.remove('out');
+    els.scrim.classList.toggle('over', !!over);
+    els.scrim.hidden = false;
+  }
+  function closeSheet(ms) {
+    fromFab = false;
+    var c = shown && els.uploader.osmosisSheet;
+    var was = shown;
+    shown = false;
+    // How long the sheet takes to go: a drag that pulled it away says, a tap takes the usual time.
+    ms = typeof ms === 'number' ? ms : (c ? 320 : 220);
+    if (was) scrimHide(ms);
     // With the shared movement the panel stays visible until it is off the screen.
     if (c) c.close(ms, function () { if (!shown) els.uploader.classList.remove('open'); });
     else els.uploader.classList.remove('open');
@@ -1278,13 +1300,221 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (!staged.length && !sending) { fromFab = true; els.file.click(); }
   };
   els.sheetClose.onclick = closeSheet;
-  els.scrim.onclick = closeSheet;
+  els.scrim.onclick = function () { if (moving) closeMover(); else closeSheet(); };
   if (narrow.addEventListener) narrow.addEventListener('change', place);
   place();
   els.upload.onclick = send;
   els.clear.onclick = clearStage;
   els.search.addEventListener('input', render);
   els.sort.addEventListener('change', render);
+
+  /* ── moving some files to another batch ──
+     Select turns a tap on a picture into picking it (a tap on a batch's name picks all of it), and a bar at the
+     bottom counts them and has Move. Move offers every batch and a new name; the files go there, the batch they
+     left keeps its other files (or goes, when none are left), and Undo puts them back. The viewer moves the one
+     file it shows. A long press is left alone: on a phone it is how a picture is saved. */
+  function pickStart() {
+    if (picking) return;
+    picking = true;
+    closeMenu();
+    document.body.classList.add('picking');
+    els.pickBtn.textContent = 'Cancel';
+    els.pickBtn.setAttribute('aria-pressed', 'true');
+    els.pickbar.hidden = false;
+    pickShow();
+  }
+  function pickEnd() {
+    if (!picking) return;
+    picking = false;
+    picks.clear();
+    document.body.classList.remove('picking');
+    els.pickBtn.textContent = 'Select';
+    els.pickBtn.setAttribute('aria-pressed', 'false');
+    els.pickbar.hidden = true;
+    pickShow();
+  }
+  // The ticks on the tiles, how much of each batch is picked, and the count.
+  function pickShow() {
+    shots.forEach(function (el, k) { el.classList.toggle('picked', picks.has(k)); });
+    secs.forEach(function (sec) {
+      var g = sec.__g, n = 0;
+      if (g) g.files.forEach(function (f) { if (picks.has(tileKey(g, f))) n++; });
+      sec.classList.toggle('all-picked', !!g && n > 0 && n === g.files.length);
+      sec.classList.toggle('some-picked', n > 0 && (!g || n < g.files.length));
+    });
+    var n = picks.size;
+    els.pickCount.textContent = n ? plural(n, 'file') : 'Pick files';
+    els.pickMove.disabled = !n;
+  }
+  function pickOne(el) {
+    var sec = el.closest('.group'), g = sec && sec.__g, f = el.__f;
+    if (!g || !f) return;
+    var k = tileKey(g, f);
+    if (picks.has(k)) picks.delete(k); else picks.set(k, { g: g, f: f });
+    pickShow();
+  }
+  function pickAll(sec) {
+    var g = sec.__g;
+    if (!g) return;
+    var every = g.files.every(function (f) { return picks.has(tileKey(g, f)); });
+    g.files.forEach(function (f) {
+      var k = tileKey(g, f);
+      if (every) picks.delete(k); else picks.set(k, { g: g, f: f });
+    });
+    pickShow();
+  }
+  // From a batch's menu: picking starts with that batch open; one file has nothing to choose between.
+  function movePick(g) {
+    if (g.files.length === 1) { openMover([{ g: g, f: g.files[0] }], 'menu'); return; }
+    var key = g.slug || 'unlabelled', sec = secs.get(key);
+    if (collapsed[key] && sec) { var tw = sec.querySelector('.fold'); if (tw) fold(sec, g, key, tw); }
+    pickStart();
+  }
+  // A tap on a picture while picking picks it; it reaches the picture's own open-the-viewer never.
+  els.list.addEventListener('click', function (e) {
+    if (!picking) return;
+    var el = e.target.closest && e.target.closest('.shot');
+    if (!el || !el.__f) return;
+    e.preventDefault();
+    e.stopPropagation();
+    pickOne(el);
+  }, true);
+  els.pickBtn.onclick = function () { if (picking) pickEnd(); else pickStart(); };
+  els.pickOff.onclick = pickEnd;
+  els.pickMove.onclick = function () {
+    if (!picks.size) return;
+    var list = [];
+    picks.forEach(function (p) { list.push(p); });
+    openMover(list, 'picks');
+  };
+  if (els.viewerMove) els.viewerMove.onclick = function () {
+    if (!view) return;
+    openMover([{ g: view.group, f: view.group.files[view.index] }], 'viewer');
+  };
+
+  // The panel: a new name, or one of the batches.
+  function moverSheet() {
+    return window.osmosisSheet ? osmosisSheet(els.mover, { body: els.moverList, grips: '.grab, .mover-head', close: closeMover }) : null;
+  }
+  function openMover(files, from) {
+    moving = { files: files, from: from };
+    els.moverTitle.textContent = 'Move ' + plural(files.length, 'file');
+    els.moverName.value = '';
+    moverRows();
+    scrimShow(from === 'viewer');
+    els.mover.classList.toggle('over', from === 'viewer');
+    els.mover.hidden = false;
+    void els.mover.offsetHeight;
+    els.mover.classList.add('open');
+    var c = moverSheet();
+    if (c) c.open();
+  }
+  function closeMover(ms) {
+    if (!moving) return;
+    moving = null;
+    var c = els.mover.osmosisSheet;
+    ms = typeof ms === 'number' ? ms : (c ? 320 : 220);
+    scrimHide(ms);
+    var gone = function () { if (!moving) { els.mover.classList.remove('open', 'over'); els.mover.hidden = true; } };
+    if (c) c.close(ms, gone);
+    else { els.mover.classList.remove('open'); setTimeout(gone, still() ? 0 : ms); }
+  }
+  els.moverClose.onclick = function () { closeMover(); };
+
+  function moverRows() {
+    els.moverList.textContent = '';
+    // Named batches as the library lists them, newest first; the files with no name last.
+    var named = groups.filter(function (g) { return g.slug && g.slug !== 'unlabelled'; });
+    var bare = groups.filter(function (g) { return !g.slug || g.slug === 'unlabelled'; });
+    named.concat(bare.length ? [bare[0]] : [{ slug: 'unlabelled', label: 'Unlabelled', files: [], count: 0 }]).forEach(function (g) {
+      var unnamed = !g.slug || g.slug === 'unlabelled';
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mover-row' + (unnamed ? ' bare' : '');
+      // Where every one of them already is: nothing to move.
+      b.disabled = moving.files.every(function (p) { return (p.g.slug || 'unlabelled') === (g.slug || 'unlabelled'); });
+      var pic = document.createElement('span');
+      pic.className = 'mover-pic';
+      var first = g.files.filter(function (f) { return hasThumb(f.name); })[0];
+      if (first) {
+        var img = document.createElement('img');
+        img.src = thumbUrl(g, first); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+        pic.appendChild(img);
+      }
+      var nm = document.createElement('span');
+      nm.className = 'mover-label';
+      nm.textContent = unnamed ? 'Unlabelled' : g.label;
+      var ct = document.createElement('span');
+      ct.className = 'mover-count';
+      ct.textContent = g.count;
+      b.appendChild(pic); b.appendChild(nm); b.appendChild(ct);
+      b.onclick = function () { moveTo(unnamed ? { label: '' } : { slug: g.slug, label: g.label }); };
+      els.moverList.appendChild(b);
+    });
+  }
+  function moveNew() {
+    var name = els.moverName.value.trim();
+    if (!name) { els.moverName.focus(); return; }
+    moveTo({ label: name });
+  }
+  els.moverNew.onclick = moveNew;
+  els.moverName.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); moveNew(); } });
+
+  function sendMove(body) {
+    return api('/api/media/move', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+  }
+  function moveTo(target) {
+    if (!moving) return;
+    var job = moving, labels = {};
+    groups.forEach(function (g) { labels[g.slug || ''] = g.label; });
+    var body = { files: job.files.map(function (p) { return { slug: p.g.slug || '', name: p.f.name }; }), label: target.label };
+    if (target.slug != null) body.slug = target.slug;
+    sendMove(body).then(function (r) {
+      if (!r.ok) { refused('Move', r); return; }
+      return r.json().then(function (d) {
+        closeMover();
+        var moved = d.moved || [];
+        if (!moved.length) { tell('Already there.'); return; }
+        // The batch they went to opens, so they can be seen there.
+        var key = d.slug || 'unlabelled';
+        if (collapsed[key]) { collapsed[key] = false; var sec = secs.get(key); if (sec) { sec.__sig = null; var gr = sec.querySelector(':scope > .grid'); if (gr) gr.hidden = false; } }
+        // Sorting a pile of unnamed uploads goes on until it is sorted; anything else is done.
+        if (job.from === 'picks') {
+          var fromBare = job.files.every(function (p) { return !p.g.slug || p.g.slug === 'unlabelled'; });
+          var left = groups.some(function (g) { return (!g.slug || g.slug === 'unlabelled') && g.files.length > job.files.length; });
+          if (!(fromBare && left && key !== 'unlabelled')) pickEnd();
+          else { picks.clear(); pickShow(); }
+        }
+        if (job.from === 'viewer' && view) {
+          var g = view.group, i = g.files.indexOf(job.files[0].f);
+          if (i >= 0) g.files.splice(i, 1);
+          if (!g.files.length) closeViewer();
+          else { if (view.index >= g.files.length) view.index = 0; drawViewer(); }
+        }
+        tell('Moved ' + plural(moved.length, 'file') + ' to ' + d.label + '.', '', function () { moveBack(d, moved, labels); });
+        refresh();
+      });
+    }).catch(failed('Move'));
+  }
+  // Undo: each file back into the batch it came from, which is made again under its old name if it went.
+  function moveBack(d, moved, labels) {
+    var by = {};
+    moved.forEach(function (m) {
+      var from = m.from.slug || '';
+      (by[from] = by[from] || []).push({ slug: d.slug || '', name: m.name });
+    });
+    Promise.all(Object.keys(by).map(function (from) {
+      return sendMove({ files: by[from], slug: from, label: labels[from] || '' }).then(function (r) { if (!r.ok) throw r; });
+    })).then(function () { tell('Put back.'); refresh(); }, function (r) {
+      if (r === SIGNED_OUT) return;
+      if (r && r.status) refused('Undo', r); else failed('Undo')(r);
+      refresh();
+    });
+  }
 
   /* ── dropping and pasting files ──
      Files dropped anywhere on the page are added, not only on the box: a frame round the window shows
@@ -1431,7 +1661,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   });
 
   document.addEventListener('keydown', function (e) {
-    if (!view) { if (e.key === 'Escape') { closeMenu(); closeSheet(); } return; }
+    if (e.key === 'Escape' && moving) { closeMover(); return; }
+    if (moving) return;
+    if (!view) { if (e.key === 'Escape') { closeMenu(); closeSheet(); pickEnd(); } return; }
     if (e.key === 'Escape') closeViewer();
     else if (e.key === 'ArrowLeft') step(-1);
     else if (e.key === 'ArrowRight') step(1);

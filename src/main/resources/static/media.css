@@ -146,7 +146,7 @@ body {
     width: auto;
   }
   html #osmosis-ver { position: absolute; bottom: calc(24px + 100% - 100vh); }
-  .add-fab, .scrim, .toast, .panel.add.sheet { position: absolute; }
+  .add-fab, .scrim, .toast, .panel.add.sheet, .pickbar, .panel.mover { position: absolute; }
 }
 
 /* Above the panels rather than over them: only .cols below scrolls. */
@@ -235,6 +235,13 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 .sheet-x { display: none; }
 .grab { display: none; }
 .add-fab { display: none; }
+.scrim {
+  position: fixed; inset: 0; z-index: 5;
+  background: rgba(6,4,10,.55);
+  animation: vfade 200ms ease;
+}
+.scrim.over { z-index: 46; }
+.scrim.out { animation: vout 220ms ease forwards; pointer-events: none; }
 .scrim[hidden] { display: none; }
 @media (max-width: 919px) {
   /* Room under the last row of photos for the Add button. */
@@ -257,12 +264,6 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   .add-fab:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
   .sheet-open .add-fab { opacity: 0; pointer-events: none; }
 
-  .scrim {
-    position: fixed; inset: 0; z-index: 5;
-    background: rgba(6,4,10,.55);
-    animation: vfade 200ms ease;
-  }
-  .scrim.out { animation: vout 220ms ease forwards; pointer-events: none; }
   /* Until the script has turned it into the sheet, the panel stays out of the page, so the library
      doesn't open lower down and then jump up. */
   .panel.add:not(.sheet) { display: none; }
@@ -593,6 +594,155 @@ body.dragging .dropzone { opacity: 1; visibility: visible; transition: opacity 1
   background: color-mix(in srgb, var(--ember) 14%, transparent);
   border-color: color-mix(in srgb, var(--ember) 32%, transparent);
   border-left-color: var(--ember);
+}
+
+/* ── picking files and moving them ───────────────────────────────────────── */
+
+.pick-btn {
+  flex: none; height: 44px; padding: 0 16px; border-radius: 14px;
+  font-family: inherit; font-size: 16px; font-weight: 600; color: var(--text);
+  background: var(--glass); border: 1px solid rgba(var(--lift),.12);
+  cursor: pointer; touch-action: manipulation;
+  transition: border-color 220ms ease, background 220ms ease, color 220ms ease;
+}
+.pick-btn[aria-pressed="true"] { color: var(--amber-ink); border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
+.pick-btn:focus-visible { border-color: color-mix(in srgb, var(--amber) 65%, transparent); outline: none; }
+@media (hover: hover) and (pointer: fine) {
+  .pick-btn:hover { border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
+  .mover-row:not(:disabled):hover { background: rgba(var(--lift),.07); }
+  .pick-off:hover { background: rgba(var(--lift),.12); }
+  .pick-move:not(:disabled):hover, .mover-go:hover { filter: brightness(1.08); }
+}
+.pick-btn:active { background: rgba(var(--lift),.1); transition-duration: 60ms; }
+
+/* A ring on every picture while picking; a filled tick on the picked ones, which sit back a little. */
+.picking .shot::after {
+  content: ''; position: absolute; top: 7px; right: 7px; z-index: 2;
+  width: 24px; height: 24px; border-radius: 50%; box-sizing: border-box;
+  border: 2px solid #fff; background: rgba(18,14,26,.28);
+  box-shadow: 0 1px 4px rgba(0,0,0,.4);
+  pointer-events: none;
+}
+.picking .shot.picked::after {
+  border-color: transparent;
+  background: var(--amber) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23120E1A' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M6.5 12.5l3.5 3.5 7.5-8'/></svg>") center / 16px no-repeat;
+}
+.picking .shot.picked { box-shadow: inset 0 0 0 3px var(--amber); }
+.picking .shot.picked > img, .picking .shot.picked > video, .picking .shot.picked > .doc { opacity: .72; }
+.picking .shot:active { filter: none; }
+.picking .more { display: none; }
+
+/* On a batch's name while picking: all of it picked, some of it, or none. */
+.pick-all { display: none; }
+.picking .pick-all {
+  display: block; flex: none; align-self: center; width: 24px; height: 24px; border-radius: 50%; box-sizing: border-box;
+  border: 2px solid rgba(var(--lift),.4);
+}
+.picking .some-picked .pick-all { border-color: var(--amber); background: radial-gradient(circle, var(--amber) 0 4px, transparent 4.5px); }
+.picking .all-picked .pick-all {
+  border-color: transparent;
+  background: var(--amber) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23120E1A' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M6.5 12.5l3.5 3.5 7.5-8'/></svg>") center / 16px no-repeat;
+}
+
+/* The bar at the bottom while picking, where the Add button is on a phone. */
+.pickbar {
+  position: fixed; z-index: 4; left: 50%; transform: translateX(-50%);
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 8px; padding: 4px;
+  border-radius: 999px; background: var(--menu-solid);
+  border: 1px solid rgba(var(--lift),.12);
+  box-shadow: 0 12px 30px -10px rgba(0,0,0,.5);
+  animation: vfade 160ms ease;
+}
+.pickbar[hidden] { display: none; }
+.picking .add-fab { opacity: 0; pointer-events: none; }
+.pick-off {
+  flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text); background: rgba(var(--lift),.07); cursor: pointer; touch-action: manipulation;
+}
+.pick-off svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+.pick-off:active { background: rgba(var(--lift),.16); transition-duration: 60ms; }
+.pick-count {
+  min-width: 72px; padding: 0 4px; text-align: center;
+  font-size: 15px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.pick-move, .mover-go {
+  flex: none; height: 44px; padding: 0 22px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--amber) 70%, transparent);
+  font-family: inherit; font-size: 15px; font-weight: 800; color: #120E1A;
+  background: color-mix(in srgb, var(--amber) 88%, var(--deep));
+  cursor: pointer; touch-action: manipulation; transition: filter 160ms ease, opacity 160ms ease;
+}
+.pick-move:disabled { opacity: .4; cursor: default; }
+.pick-move:not(:disabled):active, .mover-go:active { filter: brightness(.9); transition-duration: 60ms; }
+
+/* The move panel: a sheet from the bottom on a phone, a card in the middle on a big screen
+   (example.test/osmosis-sheet.js). Over the viewer when it was opened from there. */
+.panel.mover {
+  position: fixed; z-index: 6; left: 0; right: 0; bottom: 0;
+  display: flex; flex-direction: column;
+  max-height: calc(100% - 56px - env(safe-area-inset-top)); overflow: hidden;
+  border-radius: 24px 24px 0 0; border-bottom: 0;
+  padding: 14px calc(18px + env(safe-area-inset-right)) 0 calc(18px + env(safe-area-inset-left));
+  background: var(--menu-solid);
+  transform: translateY(105%); visibility: hidden;
+  transition: transform 300ms cubic-bezier(.2,.8,.2,1), visibility 0s linear 300ms;
+}
+.panel.mover[hidden] { display: none; }
+.panel.mover.open { transform: none; visibility: visible; transition: transform 300ms cubic-bezier(.2,.8,.2,1); }
+.panel.mover.over { z-index: 47; }
+.panel.mover.osmosis-sheet-card { border-bottom: 1px solid rgba(var(--lift),.10); }
+.panel.mover .grab {
+  display: block; flex: none; width: 36px; height: 5px; margin: -4px auto 6px; border-radius: 3px;
+  background: rgba(var(--lift),.24);
+}
+.mover-head { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 44px; touch-action: none; }
+.mover-head .label { font-size: 13px; }
+.panel.mover .sheet-x {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; margin-right: -10px; border-radius: 50%;
+  color: var(--text); background: rgba(var(--lift),.07); border: 1px solid rgba(var(--lift),.12);
+  cursor: pointer; touch-action: manipulation;
+}
+.panel.mover .sheet-x svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+.panel.mover .sheet-x:active { background: rgba(var(--lift),.16); transition-duration: 60ms; }
+.mover-new { flex: none; display: flex; gap: 8px; margin: 10px 0 12px; }
+#moverName {
+  flex: 1; min-width: 0; height: 46px; padding: 0 14px;
+  font-family: inherit; font-size: 16px; font-weight: 500; color: var(--text);
+  background: var(--glass); border: 1px solid rgba(var(--lift),.12); border-radius: 14px; outline: none;
+  transition: border-color 220ms ease, box-shadow 220ms ease;
+}
+#moverName::placeholder { color: var(--soft); font-weight: 300; }
+#moverName:focus {
+  border-color: color-mix(in srgb, var(--amber) 65%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 14%, transparent);
+}
+.mover-go { height: 46px; border-radius: 14px; }
+.mover-list {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  margin: 0 -10px; padding: 0 0 calc(16px + env(safe-area-inset-bottom));
+}
+.mover-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 10px;
+  border: 0; border-radius: 14px; background: none; text-align: left;
+  font-family: inherit; color: var(--text); cursor: pointer; touch-action: manipulation;
+  transition: background 160ms ease;
+}
+.mover-row:active { background: rgba(var(--lift),.1); transition-duration: 60ms; }
+.mover-row:focus-visible { background: rgba(var(--lift),.08); outline: none; }
+.mover-row:disabled { opacity: .4; cursor: default; }
+.mover-pic {
+  flex: none; width: 44px; height: 44px; border-radius: 10px; overflow: hidden;
+  background: rgba(var(--lift),.08);
+}
+.mover-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mover-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 600; }
+.mover-row.bare .mover-label { color: var(--soft); }
+.mover-count { flex: none; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  .panel.mover, .panel.mover.open, .pickbar { transition: none; animation: none; }
 }
 
 /* ── library ─────────────────────────────────────────────────────────────── */

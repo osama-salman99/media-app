@@ -144,6 +144,7 @@
             <option value="name">By batch name</option>
             <option value="size">Largest first</option>
           </select>
+          <button type="button" class="pick-btn" id="pickBtn" aria-pressed="false">Select</button>
         </div>
       </div>
       <!-- Faint batches where the library will appear, until the first answer; the first drawing replaces them. -->
@@ -168,6 +169,31 @@
   <span>Signed out. Sign in again to keep going.</span>
   <button type="button" id="relogin">Sign in</button>
 </div>
+<!-- While picking files: how many, and Move. -->
+<div class="pickbar" id="pickbar" role="toolbar" aria-label="Picked files" hidden>
+  <button type="button" class="pick-off" id="pickOff" aria-label="Stop picking" title="Cancel">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+  <span class="pick-count" id="pickCount">Pick files</span>
+  <button type="button" class="pick-move" id="pickMove" disabled>Move</button>
+</div>
+
+<!-- Where picked files go: a new batch, or one that exists. -->
+<section class="panel mover" id="mover" role="dialog" aria-modal="true" aria-labelledby="moverTitle" hidden>
+  <span class="grab" aria-hidden="true"></span>
+  <div class="mover-head">
+    <span class="label" id="moverTitle">Move</span>
+    <button type="button" class="sheet-x" id="moverClose" aria-label="Close" title="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="mover-new">
+    <input id="moverName" autocomplete="off" autocapitalize="sentences" placeholder="New batch" aria-label="New batch name">
+    <button type="button" class="mover-go" id="moverNew">Move</button>
+  </div>
+  <div class="mover-list" id="moverList"></div>
+</section>
+
 <button type="button" class="add-fab" id="addFab">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
   <span id="addFabText">Add</span>
@@ -201,6 +227,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
       <span id="viewerDlText">Download</span>
     </a>
+    <button type="button" class="viewer-tool" id="viewerMove">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M10 13.5h6M13.5 11l2.5 2.5-2.5 2.5"/></svg>
+      <span>Move</span>
+    </button>
     <button type="button" class="viewer-tool danger" id="viewerDel">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M10 4h4M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg>
       <span>Delete</span>

@@ -282,6 +282,75 @@ public class MediaController {
         return ResponseEntity.ok(Map.of("slug", target, "label", readLabel(to, target)));
     }
 
+    /** Most files one move takes: a whole batch picked at once, with room to spare. */
+    static final int MAX_MOVE = 5000;
+
+    /**
+     * Moves chosen files into another batch, so some files of a batch (or of the unnamed ones) can get
+     * a name of their own without renaming the whole batch. The body names the files as
+     * {@code files: [{slug, name}]} (slug "" for loose top-level files) and where they go: a
+     * {@code label}, which is slugged and merged like an upload's, or an exact {@code slug} (Undo
+     * sends the batch a file came from, "" for the top level, with its label in case the batch has
+     * to be made again). A name already taken there gets a new one, as on upload; the answer says
+     * each file's name now, so Undo can find it. A batch left with no files goes.
+     */
+    @RequiresPrivilege("media:edit")
+    @PostMapping("/api/media/move")
+    public ResponseEntity<?> move(@RequestBody Map<String, Object> body) throws IOException {
+        if (!(body.get("files") instanceof List<?> list) || list.isEmpty() || list.size() > MAX_MOVE) {
+            return ResponseEntity.badRequest().body(Map.of("error", "no files"));
+        }
+        Object rawLabel = body.get("label");
+        String display = rawLabel instanceof String l && !l.isBlank() ? l.trim() : UNLABELLED_NAME;
+        Path to;
+        String toSlug;
+        if (body.get("slug") instanceof String exact) {
+            toSlug = exact;
+            to = exact.isEmpty() ? dir : groupDir(exact);
+        } else {
+            toSlug = slug(display);
+            to = groupDir(toSlug);
+        }
+        if (to == null) return ResponseEntity.badRequest().body(Map.of("error", "bad batch"));
+
+        List<String[]> wanted = new ArrayList<>();
+        for (Object o : list) {
+            if (!(o instanceof Map<?, ?> m) || !(m.get("name") instanceof String name)) {
+                return ResponseEntity.badRequest().body(Map.of("error", "bad file"));
+            }
+            String from = m.get("slug") instanceof String sl ? sl : "";
+            if (resolveInsideDir(from, name) == null) return ResponseEntity.badRequest().body(Map.of("error", "bad file"));
+            wanted.add(new String[] {from, name});
+        }
+
+        List<Map<String, Object>> moved = new ArrayList<>();
+        java.util.Set<String> left = new java.util.LinkedHashSet<>();
+        synchronized (this) {
+            Files.createDirectories(to);
+            // The first spelling a batch gets is its name, as when it is first uploaded to.
+            if (!to.equals(dir) && !Files.exists(to.resolve(LABEL_FILE))) {
+                Files.writeString(to.resolve(LABEL_FILE), display, StandardCharsets.UTF_8);
+            }
+            for (String[] w : wanted) {
+                Path src = resolveInsideDir(w[0], w[1]);
+                // Already there, or gone since the page drew it: nothing to do.
+                if (!Files.isRegularFile(src) || src.getParent().equals(to)) continue;
+                Path dest = uniquePath(to, w[1]);
+                Files.move(src, dest);
+                thumbs.forget(w[0], w[1]);
+                left.add(w[0]);
+                moved.add(Map.of("from", Map.of("slug", w[0], "name", w[1]), "name", dest.getFileName().toString()));
+            }
+            for (String from : left) {
+                Path g = from.isEmpty() ? null : groupDir(from);
+                if (g != null && filesIn(g).isEmpty()) org.springframework.util.FileSystemUtils.deleteRecursively(g);
+            }
+        }
+        log.info("moved {} files into {}", moved.size(), to.equals(dir) ? "(top level)" : toSlug);
+        return ResponseEntity.ok(Map.of("slug", to.equals(dir) ? "" : toSlug,
+                "label", to.equals(dir) ? UNLABELLED_NAME : readLabel(to, toSlug), "moved", moved));
+    }
+
     /**
      * Deletes a whole group. Clearing a mistaken batch one file at a time was the only way before,
      * which for a hundred-file import is not a way.

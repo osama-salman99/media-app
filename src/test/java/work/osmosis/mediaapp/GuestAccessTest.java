@@ -101,7 +101,7 @@ class GuestAccessTest {
     }
 
     @Test
-    void aViewerCannotUploadRenameOrDelete() throws Exception {
+    void aViewerCannotUploadRenameMoveOrDelete() throws Exception {
         Cookie viewer = TestCookies.guest("viewer");
         RequestBuilder[] changes = {
                 put("/api/upload/0123456789abcdef0002").param("offset", "0").param("size", "2")
@@ -115,6 +115,9 @@ class GuestAccessTest {
                         .header("Sec-Fetch-Site", "same-origin").accept(MediaType.APPLICATION_JSON),
                 delete("/api/media/group/trip").cookie(viewer)
                         .header("Sec-Fetch-Site", "same-origin").accept(MediaType.APPLICATION_JSON),
+                post("/api/media/move").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"files\":[{\"slug\":\"trip\",\"name\":\"photo.txt\"}],\"label\":\"elsewhere\"}")
+                        .cookie(viewer).header("Sec-Fetch-Site", "same-origin").accept(MediaType.APPLICATION_JSON),
                 post("/api/trash/0123456789abcdef0123456789abcdef/restore").cookie(viewer)
                         .header("Sec-Fetch-Site", "same-origin").accept(MediaType.APPLICATION_JSON)};
         for (RequestBuilder change : changes) {
