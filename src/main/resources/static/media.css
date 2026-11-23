@@ -191,6 +191,10 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 @media (min-width: 1120px) {
   .wrap { max-width: 1440px; }
 }
+/* A big monitor: the library takes the extra width, a few more pictures to a row. */
+@media (min-width: 1800px) {
+  .wrap { max-width: 1840px; }
+}
 
 /* ── glass ───────────────────────────────────────────────────────────────── */
 
@@ -1006,3 +1010,23 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
 .add.has-files #drop { flex-direction: row; justify-content: center; gap: 8px; padding: 0 14px; min-height: 48px; }
 .add.has-files .drop-icon { width: 20px; height: 20px; margin: 0; }
 .add.has-files #drop .big { font-size: 15px; font-weight: 700; }
+
+/* Under the zoom below, 100vh and 100vw still mean the screen's own size, and the zoom scales them up
+   again, so the page would run off the screen. Sizes taken from the window are divided by the zoom. */
+@media (min-width: 2880px) {
+  html { --z: 1.5; }
+  body { height: calc(100vh / var(--z)); height: calc(100dvh / var(--z)); }
+  #page {
+    margin: 0 calc(50% - 50vw / var(--z));
+    padding-left: calc(50vw / var(--z) - 50%); padding-right: calc(50vw / var(--z) - 50%);
+  }
+}
+@media (min-width: 2880px) and (display-mode: standalone) {
+  body, .wrap { height: calc(100vh / var(--z)); }
+  html #osmosis-ver { bottom: calc(24px + 100% - 100vh / var(--z)); }
+}
+@media (min-width: 3600px) { html { --z: 2; } }
+
+/* Very large screens (4K at 100%, TVs): the page scales up as a whole. */
+@media (min-width: 2880px) { html { zoom: 1.5; } }
+@media (min-width: 3600px) { html { zoom: 2; } }

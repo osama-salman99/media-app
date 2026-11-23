@@ -11,6 +11,10 @@
 document.addEventListener('touchstart', function () {}, { passive: true });
 (function () {
   'use strict';
+  // On a very large screen the whole page is scaled up (the zoom at the end of media.css). Positions read
+  // from the screen (a button's place, the window's size, a finger) are in screen pixels; dividing by this
+  // turns them into the page's own pixels, which is what a style's top, left or translate take.
+  function pageZoom() { return document.body.currentCSSZoom || 1; }
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -756,10 +760,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     item('Rename batch', '', function () { rename(g); });
     if (g.slug) item('Delete batch', 'danger', function () { deleteGroup(g); });
     document.body.appendChild(el);
-    var r = from.getBoundingClientRect(), h = el.offsetHeight, w = el.offsetWidth;
-    var top = r.bottom + 6 + h > window.innerHeight - 16 ? r.top - 6 - h : r.bottom + 6;
+    var z = pageZoom(), b = from.getBoundingClientRect(), h = el.offsetHeight, w = el.offsetWidth;
+    var r = { top: b.top / z, bottom: b.bottom / z, right: b.right / z }, vw = window.innerWidth / z, vh = window.innerHeight / z;
+    var top = r.bottom + 6 + h > vh - 16 ? r.top - 6 - h : r.bottom + 6;
     el.style.top = Math.max(8, top) + 'px';
-    el.style.left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + 'px';
+    el.style.left = Math.max(8, Math.min(r.right - w, vw - w - 8)) + 'px';
     from.setAttribute('aria-expanded', 'true');
     menu = { el: el, from: from };
   }
@@ -1089,8 +1094,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   });
   els.viewer.addEventListener('pointermove', function (e) {
     if (!drag) return;
-    drag.dx = e.clientX - drag.x;
-    drag.dy = e.clientY - drag.y;
+    drag.dx = (e.clientX - drag.x) / pageZoom();
+    drag.dy = (e.clientY - drag.y) / pageZoom();
     if (!drag.axis) {
       if (Math.abs(drag.dx) < 10 && Math.abs(drag.dy) < 10) return;
       drag.axis = Math.abs(drag.dx) > Math.abs(drag.dy) ? 'x' : 'y';
