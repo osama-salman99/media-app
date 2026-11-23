@@ -610,6 +610,8 @@ public class MediaController {
         if (name == null || name.startsWith(".")) return null;
         Path base = dir;
         if (slug != null && !slug.isBlank()) {
+            // Dot folders (.trash, .thumbs, .spool) are the library's own bookkeeping, not batches.
+            if (slug.startsWith(".")) return null;
             base = dir.resolve(slug).normalize();
             if (!base.startsWith(dir) || !base.getParent().equals(dir)) return null;
         }

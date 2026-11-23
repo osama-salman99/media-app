@@ -71,6 +71,15 @@ class TrashTest {
     }
 
     @Test
+    void theLibrarysOwnFoldersAreNotBatches() throws Exception {
+        Files.createDirectories(LIB.resolve(".trash"));
+        Files.writeString(LIB.resolve(".trash/note.txt"), "bookkeeping");
+        mvc.perform(get("/api/media/.trash/note.txt").cookie(TestCookies.owner())).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/media/.trash/note.txt").cookie(TestCookies.owner())).andExpect(status().isNotFound());
+        assertThat(LIB.resolve(".trash/note.txt")).hasContent("bookkeeping");
+    }
+
+    @Test
     void aDeletedBatchComesBackWithItsName() throws Exception {
         batch("trip", "Café visit", "1.jpg", "2.jpg", "3.mp4");
         String undo = undoOf(mvc.perform(delete("/api/media/group/trip").cookie(TestCookies.owner()))
