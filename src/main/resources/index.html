@@ -103,7 +103,7 @@
            and calling one of the two a label only raises the question of how
            the two differ. -->
       <label class="cap" for="label">Batch name</label>
-      <input id="label" list="labels" autocomplete="off" autocapitalize="sentences"
+      <input id="label" list="labels" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"
              placeholder="Optional">
       <datalist id="labels"></datalist>
       <p id="hint" class="hint"></p>
@@ -138,7 +138,7 @@
       <div class="lib-head">
         <span class="label"><span class="pip"></span>Library</span>
         <div class="tools">
-          <input id="search" type="search" placeholder="Filter by name" autocomplete="off">
+          <input id="search" type="search" placeholder="Filter by name" autocomplete="off" enterkeyhint="search">
           <select id="sort" aria-label="Sort batches">
             <option value="recent">Newest first</option>
             <option value="name">By batch name</option>
@@ -188,7 +188,7 @@
     </button>
   </div>
   <div class="mover-new">
-    <input id="moverName" autocomplete="off" autocapitalize="sentences" placeholder="New batch" aria-label="New batch name">
+    <input id="moverName" autocomplete="off" autocapitalize="sentences" enterkeyhint="go" placeholder="New batch" aria-label="New batch name">
     <button type="button" class="mover-go" id="moverNew">Move</button>
   </div>
   <div class="mover-list" id="moverList"></div>

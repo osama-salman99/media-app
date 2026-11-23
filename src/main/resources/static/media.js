@@ -1306,6 +1306,21 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   els.upload.onclick = send;
   els.clear.onclick = clearStage;
   els.search.addEventListener('input', render);
+  // The library narrows as you type, so the keyboard's search key has nothing left to do: it puts the keyboard
+  // away and leaves what was found in view (as in Sessions). Not while a word is still being composed. Esc
+  // empties the field first; pressed again it lets go.
+  els.search.addEventListener('keydown', function (e) {
+    if (e.isComposing) return;
+    if (e.key === 'Enter') { e.preventDefault(); els.search.blur(); return; }
+    if (e.key !== 'Escape') return;
+    if (els.search.value) { e.preventDefault(); e.stopPropagation(); els.search.value = ''; render(); }
+    else els.search.blur();
+  });
+  // The batch name is the last thing typed before choosing files or sending them: its Done key puts the
+  // keyboard away so the buttons below are in view, instead of doing nothing.
+  els.label.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); els.label.blur(); }
+  });
   els.sort.addEventListener('change', render);
 
   /* ── moving some files to another batch ──
@@ -1458,7 +1473,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     moveTo({ label: name });
   }
   els.moverNew.onclick = moveNew;
-  els.moverName.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); moveNew(); } });
+  els.moverName.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); moveNew(); } });
 
   function sendMove(body) {
     return api('/api/media/move', {
