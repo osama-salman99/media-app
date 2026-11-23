@@ -182,12 +182,14 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   mask-image: linear-gradient(to bottom, transparent, #000 14px);
 }
 #page::-webkit-scrollbar { display: none; }
+/* The form scrolls with the library rather than staying pinned, so the page scrolls as one and a form
+   grown taller than a short screen never has its bottom out of reach. From 1120px the page widens to 1440px, so a computer or a tablet
+   held sideways shows more pictures to a row. */
 @media (min-width: 920px) {
   .cols { grid-template-columns: 344px minmax(0, 1fr); }
-  /* Both class names, deliberately: the shared .panel rule below sets position
-     itself, and with one class each the later rule would win — leaving the panel
-     merely nudged 16px down the page instead of following the scroll. */
-  .panel.add { position: sticky; top: clamp(12px, 2.4vw, 24px); }
+}
+@media (min-width: 1120px) {
+  .wrap { max-width: 1440px; }
 }
 
 /* ── glass ───────────────────────────────────────────────────────────────── */
