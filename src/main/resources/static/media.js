@@ -41,6 +41,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var groups = [];      // as returned by GET /api/media
   var staged = [];      // {file, key, url} — url is an object URL for image previews
   var collapsed = {};   // slug -> true, remembered for the session only
+  var expanded = {};    // slug -> true once its "+N" tile was tapped: the whole batch shows, for the session
   var sending = false;
 
   /* ── formatting ────────────────────────────────────────────────────────── */
@@ -534,6 +535,82 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
     return Promise.race([Promise.all(imgs), new Promise(function (r) { setTimeout(r, 250); })]);
   }
+  /* ── previews ──
+     A batch shows two rows and its last tile says "+N" over the next picture, so a phone sees several batches
+     at a glance instead of one long one. The tile opens the rest (for the session). Searching and picking show
+     every file. The number of columns comes from a grid on screen; all grids share the list's width. */
+  var cols = 0;
+  function colsOf(grid) {
+    if (grid && grid.offsetParent) {
+      var n = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
+      if (n) cols = n;
+    }
+    return cols;
+  }
+  function peek(sec, grid) {
+    var g = sec.__g, key = g.slug || 'unlabelled';
+    var old = grid.querySelector(':scope > .rest');
+    if (old) old.remove();
+    var tiles = grid.querySelectorAll(':scope > .shot');
+    var c = colsOf(grid), limit = c * 2;
+    var all = !c || expanded[key] || picking || els.search.value.trim() || tiles.length <= limit;
+    tiles.forEach(function (el, i) { el.classList.toggle('over', !all && i >= limit - 1); });
+    if (all) return;
+    var next = g.files[limit - 1], hidden = tiles.length - (limit - 1);
+    var rest = document.createElement('button');
+    rest.type = 'button';
+    rest.className = 'rest';
+    rest.setAttribute('aria-label', 'Show ' + hidden + ' more in ' + g.label);
+    if (next && hasThumb(next.name)) {
+      var img = document.createElement('img');
+      img.src = thumbUrl(g, next);
+      img.alt = '';
+      img.decoding = 'async';
+      rest.appendChild(img);
+    }
+    var n = document.createElement('span');
+    n.className = 'rest-n';
+    n.textContent = '+' + hidden;
+    rest.appendChild(n);
+    rest.onclick = function (e) { e.stopPropagation(); showAll(sec, grid); };
+    grid.appendChild(rest);
+  }
+  // The rest of the batch fades in where it belongs and what is below slides down to make room. The grid's own
+  // height is not animated: a grid squeezed to a smaller height squeezes its rows, so the pictures would jump.
+  function showAll(sec, grid) {
+    var key = sec.__g.slug || 'unlabelled';
+    expanded[key] = true;
+    var was = [].slice.call(grid.querySelectorAll(':scope > .over'));
+    was.forEach(function (el) { var im = el.querySelector('img'); if (im) im.loading = 'eager'; });
+    var below = [], n = sec.nextElementSibling;
+    for (; n; n = n.nextElementSibling) below.push(n);
+    var foot = document.querySelector('footer');
+    if (foot) below.push(foot);
+    var tops = below.map(function (el) { return el.getBoundingClientRect().top; });
+    peek(sec, grid);
+    if (still()) return;
+    below.forEach(function (el, i) {
+      var d = tops[i] - el.getBoundingClientRect().top;
+      if (d) el.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], { duration: 300, easing: EASE });
+    });
+    was.forEach(function (el) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease' }); });
+  }
+  // Every batch on screen again, after the columns, a search or picking changed what a preview holds.
+  function repeek() {
+    secs.forEach(function (sec) {
+      var grid = sec.querySelector(':scope > .grid');
+      if (grid && !grid.hidden && sec.__g) peek(sec, grid);
+    });
+  }
+  var lastCols = 0;
+  window.addEventListener('resize', function () {
+    requestAnimationFrame(function () {
+      var any = els.list.querySelector('.group > .grid:not([hidden])');
+      cols = 0; colsOf(any);
+      if (cols !== lastCols) { lastCols = cols; repeek(); }
+    });
+  });
+
   function fold(sec, g, key, tw) {
     collapsed[key] = !collapsed[key];
     tw.classList.toggle('closed', !!collapsed[key]);
@@ -548,16 +625,17 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     }
     if (grid) {
       grid.getAnimations().forEach(function (a) { a.cancel(); });   // opened again mid-close
-      if (grid.hidden) { grid.hidden = false; if (!still()) heightTo(grid, true); }
+      if (grid.hidden) { grid.hidden = false; peek(sec, grid); if (!still()) heightTo(grid, true); }
       return;
     }
     grid = gridFor(g);
-    if (still()) { sec.appendChild(grid); return; }
+    if (still()) { sec.appendChild(grid); peek(sec, grid); return; }
     grid.style.display = 'none';
     sec.appendChild(grid);
     pictures(grid).then(function () {
       if (!grid.isConnected || collapsed[key]) return;
       grid.style.display = '';
+      peek(sec, grid);
       heightTo(grid, true);
     });
   }
@@ -631,7 +709,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var ghost = els.list.querySelector(':scope > .ghost');
     if (ghost) ghost.remove();
 
-    var keep = new Set(), prev = null;
+    var keep = new Set(), prev = null, toPeek = [];
     shown.forEach(function (g) {
       var key = g.slug || 'unlabelled';
       keep.add(key);
@@ -646,11 +724,15 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         var next = gridFor(g, fresh);
         if (grid) {
           grid.hidden = false;
-          var same = grid.children.length === next.children.length;
-          for (var i = 0; same && i < next.children.length; i++) same = grid.children[i] === next.children[i];
-          if (!same) grid.replaceWith(next);
-          else grid.querySelectorAll('.shot').forEach(function (el, i) { el.onclick = function () { openViewer(g, i); }; });
-        } else sec.appendChild(next);
+          var had = grid.querySelectorAll(':scope > .shot');
+          var same = had.length === next.children.length;
+          for (var i = 0; same && i < next.children.length; i++) same = had[i] === next.children[i];
+          if (!same) { grid.replaceWith(next); grid = next; }
+          else had.forEach(function (el, i) { el.onclick = function () { openViewer(g, i); }; });
+        } else { sec.appendChild(next); grid = next; }
+        // Files that just arrived in a batch are what its owner wants to see, so that batch shows whole.
+        if (arrivals && fresh.some(function (el) { return el.parentNode === grid; })) expanded[key] = true;
+        toPeek.push([sec, grid]);
       } else if (grid && grid.hidden) {   // a closed batch keeps fresh tiles ready to open
         var ready = gridFor(g); ready.hidden = true; grid.replaceWith(ready);
       }
@@ -661,6 +743,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       prev = sec;
     });
     secs.forEach(function (sec, key) { if (!keep.has(key)) { sec.remove(); secs.delete(key); } });
+    // Once every batch is in the page, so the columns can be counted on one that is on screen.
+    toPeek.forEach(function (p) { peek(p[0], p[1]); });
 
     // Tiles of files that are gone are let go.
     var live = new Set();
@@ -1341,6 +1425,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     clearTimeout(pickbarOut);
     els.pickbar.classList.remove('out');
     els.pickbar.hidden = false;
+    repeek();
     pickShow();
   }
   function pickEnd() {
@@ -1353,6 +1438,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     els.pickbar.classList.add('out');
     clearTimeout(pickbarOut);
     pickbarOut = setTimeout(function () { els.pickbar.hidden = true; els.pickbar.classList.remove('out'); }, 150);
+    repeek();
     pickShow();
   }
   // The ticks on the tiles, how much of each batch is picked, and the count.
