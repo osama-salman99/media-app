@@ -16,7 +16,7 @@ class ReturnKeyTest {
     void eachFieldsKeySaysWhatItDoesAndDoesIt() throws Exception {
         String page = Files.readString(Path.of("src/main/resources/index.html"));
         String js = Files.readString(Path.of("src/main/resources/static/media.js"));
-        assertTrue(page.contains("id=\"search\" type=\"search\" placeholder=\"Filter by name\" autocomplete=\"off\" enterkeyhint=\"search\""),
+        assertTrue(page.matches("(?s).*<input id=\"search\" type=\"search\"[^>]* enterkeyhint=\"search\">.*"),
                 "the library search's key should read Search");
         assertTrue(js.contains("if (e.key === 'Enter') { e.preventDefault(); els.search.blur(); return; }"),
                 "the search key should put the keyboard away");

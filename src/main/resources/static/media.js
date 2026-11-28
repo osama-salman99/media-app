@@ -1321,20 +1321,25 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   els.label.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); els.label.blur(); }
   });
-  els.sort.addEventListener('change', render);
+  // On a phone the sort is an icon; it takes the colour while the library is sorted any way but newest first.
+  function sortMark() { els.sort.classList.toggle('on', els.sort.value !== 'recent'); }
+  els.sort.addEventListener('change', function () { sortMark(); render(); });
+  sortMark();
 
   /* ── moving some files to another batch ──
      Select turns a tap on a picture into picking it (a tap on a batch's name picks all of it), and a bar at the
      bottom counts them and has Move. Move offers every batch and a new name; the files go there, the batch they
      left keeps its other files (or goes, when none are left), and Undo puts them back. The viewer moves the one
      file it shows. A long press is left alone: on a phone it is how a picture is saved. */
+  var pickbarOut = 0;
   function pickStart() {
     if (picking) return;
     picking = true;
     closeMenu();
     document.body.classList.add('picking');
-    els.pickBtn.textContent = 'Cancel';
     els.pickBtn.setAttribute('aria-pressed', 'true');
+    clearTimeout(pickbarOut);
+    els.pickbar.classList.remove('out');
     els.pickbar.hidden = false;
     pickShow();
   }
@@ -1343,9 +1348,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     picking = false;
     picks.clear();
     document.body.classList.remove('picking');
-    els.pickBtn.textContent = 'Select';
     els.pickBtn.setAttribute('aria-pressed', 'false');
-    els.pickbar.hidden = true;
+    // The bar fades as the Add button comes back, instead of vanishing in one frame.
+    els.pickbar.classList.add('out');
+    clearTimeout(pickbarOut);
+    pickbarOut = setTimeout(function () { els.pickbar.hidden = true; els.pickbar.classList.remove('out'); }, 150);
     pickShow();
   }
   // The ticks on the tiles, how much of each batch is picked, and the count.

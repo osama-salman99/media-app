@@ -138,13 +138,13 @@
       <div class="lib-head">
         <span class="label"><span class="pip"></span>Library</span>
         <div class="tools">
-          <input id="search" type="search" placeholder="Filter by name" autocomplete="off" enterkeyhint="search">
+          <input id="search" type="search" placeholder="Search" aria-label="Search files and batches" autocomplete="off" enterkeyhint="search">
           <select id="sort" aria-label="Sort batches">
             <option value="recent">Newest first</option>
             <option value="name">By batch name</option>
             <option value="size">Largest first</option>
           </select>
-          <button type="button" class="pick-btn" id="pickBtn" aria-pressed="false">Select</button>
+          <button type="button" class="pick-btn" id="pickBtn" aria-pressed="false"><span class="pk-a">Select</span><span class="pk-b">Cancel</span></button>
         </div>
       </div>
       <!-- Faint batches where the library will appear, until the first answer; the first drawing replaces them. -->
