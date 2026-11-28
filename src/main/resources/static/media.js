@@ -360,7 +360,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       fill.style.width = '0';
       renderStage();
       say('Uploaded ' + plural(saved, 'file') + '.', 'ok');
-      refresh();
+      revealNext = true;
+      refresh().then(function () { revealNext = false; });
       // On a phone the new files are what you want to see next, in the library behind the sheet.
       setTimeout(function () { if (!sending && !staged.length) closeSheet(); }, 900);
     }
@@ -493,6 +494,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var shots = new Map();    // tile element by batch and file
   var secs = new Map();     // batch section by batch key
   var arrivals = null;      // after a refresh: the batches and files that weren't there before
+  var revealNext = false;   // an upload just finished: the batch that took the files is brought into view
   var picking = false, picks = new Map();   // picking files to move: tile key -> { g, f }
   var moving = null;        // the files the move panel is for ({ files: [{ g, f }], from }), while it is open
   function still() { return matchMedia('(prefers-reduced-motion: reduce)').matches || !document.body.animate; }
@@ -761,7 +763,20 @@ document.addEventListener('touchstart', function () {}, { passive: true });
           { duration: 260, easing: EASE });
       });
     }
+    if (revealNext && arrivals) { reveal(fresh, grow); revealNext = false; }
     arrivals = null;
+  }
+
+  /* After an upload the files' batch is what its owner wants to see next, wherever it sits in the library: the page
+     scrolls to it unless it is already in view. */
+  function reveal(fresh, grow) {
+    var sec = grow[0] || null;
+    for (var i = 0; !sec && i < fresh.length; i++) sec = fresh[i].closest('.group');
+    if (!sec) return;
+    var page = $('page'), box = sec.getBoundingClientRect(), view = page.getBoundingClientRect();
+    if (box.top >= view.top && box.top < view.bottom - 160) return;
+    var to = page.scrollTop + box.top - view.top - 8;
+    page.scrollTo({ top: Math.max(0, to), behavior: still() ? 'auto' : 'smooth' });
   }
 
   // A video tile asks for its first frame only when it comes near the screen, as the pictures do (loading=lazy),
