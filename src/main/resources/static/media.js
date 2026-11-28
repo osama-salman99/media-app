@@ -600,11 +600,58 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
     was.forEach(function (el) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease' }); });
   }
-  // Every batch on screen again, after the columns, a search or picking changed what a preview holds.
-  function repeek() {
+  // Every batch on screen again, after the columns, a search or picking changed what a preview holds. With
+  // "smooth" (Select and Cancel) it moves like a "+N" tap: pictures that come back fade in and the batches below
+  // slide to their new place, instead of the whole list jumping in one frame.
+  var repeekGen = 0;
+  function repeek(smooth) {
+    var gen = ++repeekGen;
+    smooth = smooth && !still();
+    var moving = [], tops = [], hidden = [];
+    if (smooth) {
+      secs.forEach(function (sec) { if (sec.isConnected) moving.push(sec); });
+      var foot = document.querySelector('footer');
+      if (foot) moving.push(foot);
+      tops = moving.map(function (el) { return el.getBoundingClientRect().top; });
+      hidden = [].slice.call(els.list.querySelectorAll('.grid > .shot.over'));
+    }
     secs.forEach(function (sec) {
       var grid = sec.querySelector(':scope > .grid');
       if (grid && !grid.hidden && sec.__g) peek(sec, grid);
+    });
+    if (!smooth) return;
+    var view = window.innerHeight;
+    function onScreen(el) { var r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < view; }
+    function slide() {
+      moving.forEach(function (el, i) {
+        var top = el.getBoundingClientRect().top, d = tops[i] - top;
+        if (d && Math.min(top, tops[i]) < view) el.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], { duration: 300, easing: EASE });
+      });
+    }
+    // Pictures going back behind a "+N" tile (Cancel) fade out where they are first, then the list closes up.
+    var going = [].slice.call(els.list.querySelectorAll('.grid > .shot.over')).filter(function (el) {
+      return hidden.indexOf(el) < 0 && (el.classList.remove('over'), onScreen(el) || (el.classList.add('over'), false));
+    });
+    if (going.length) {
+      var tiles = [].slice.call(els.list.querySelectorAll('.grid > .more-tile'));
+      tiles.forEach(function (el) { el.style.display = 'none'; });
+      var fades = going.map(function (el) { return el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease', fill: 'forwards' }); });
+      fades[0].finished.catch(function () {}).then(function () {
+        if (gen !== repeekGen) {   // Select again (or a new layout) before the fade ended: that one decides
+          fades.forEach(function (f) { f.cancel(); });
+          tiles.forEach(function (el) { el.style.display = ''; });
+          return;
+        }
+        tops = moving.map(function (el) { return el.getBoundingClientRect().top; });
+        going.forEach(function (el, i) { el.classList.add('over'); fades[i].cancel(); });
+        tiles.forEach(function (el) { el.style.display = ''; if (onScreen(el)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease' }); });
+        slide();
+      });
+      return;
+    }
+    slide();
+    hidden.forEach(function (el) {
+      if (!el.classList.contains('over') && onScreen(el)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease' });
     });
   }
   var lastCols = 0;
@@ -1525,7 +1572,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     clearTimeout(pickbarOut);
     els.pickbar.classList.remove('out');
     els.pickbar.hidden = false;
-    repeek();
+    repeek(true);
     pickShow();
   }
   function pickEnd() {
@@ -1538,7 +1585,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     els.pickbar.classList.add('out');
     clearTimeout(pickbarOut);
     pickbarOut = setTimeout(function () { els.pickbar.hidden = true; els.pickbar.classList.remove('out'); }, 150);
-    repeek();
+    repeek(true);
     pickShow();
   }
   // The ticks on the tiles, how much of each batch is picked, and the count.
