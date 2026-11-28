@@ -27,6 +27,7 @@
 
   --amber: var(--brand);   /* media's colour, from brand.css (its icon's pastel lilac) — the only lit hue here */
   --ember: #FF5A3C;   /* launcher's Almanac; the warm neighbour, and what destroys */
+  --ember-ink: var(--ember);   /* the red as text: darker in light mode so it reads at 4.5:1 */
   --gold:  #F28CFF;   /* this page's own third hue, a pink-lilac beside the violet, so the field is a family */
   --live:  #55C157;   /* launcher's Home green — a finished upload */
   --deep:  var(--brand-deep);   /* the dark the colour is mixed into for solid fills */
@@ -56,6 +57,7 @@
     --text:  #1E1729;
     --soft:  #625A73;
     --ember: #E0402A;
+    --ember-ink: #C8341E;
     --lift: 50,25,80;
     --glass: rgba(255,255,255,.58);
     --glass-lo: rgba(255,255,255,.58);
@@ -304,7 +306,7 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 }
 .toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toast.act { padding: 4px 4px 4px 16px; }
-.toast.err { color: var(--ember); }
+.toast.err { color: var(--ember-ink); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); visibility: visible; transition: opacity 200ms ease, transform 200ms ease; }
 .toast.show.act { pointer-events: auto; }
 .toast-undo {
@@ -499,17 +501,17 @@ body.dragging .dropzone { opacity: 1; visibility: visible; transition: opacity 1
   transition: color 180ms ease, background 180ms ease;
 }
 .stage-x:focus-visible {
-  color: var(--ember); background: color-mix(in srgb, var(--ember) 14%, transparent); outline: none;
+  color: var(--ember-ink); background: color-mix(in srgb, var(--ember) 14%, transparent); outline: none;
 }
 @media (hover: hover) and (pointer: fine) {
     .stage-x:hover {
-      color: var(--ember); background: color-mix(in srgb, var(--ember) 14%, transparent); outline: none;
+      color: var(--ember-ink); background: color-mix(in srgb, var(--ember) 14%, transparent); outline: none;
     }
 }
 
 /* ── upload ──────────────────────────────────────────────────────────────── */
 .stage-x:active {
-  color: var(--ember); background: color-mix(in srgb, var(--ember) 14%, transparent); outline: none;
+  color: var(--ember-ink); background: color-mix(in srgb, var(--ember) 14%, transparent); outline: none;
     transition-duration: 60ms;
 }
 
@@ -836,7 +838,7 @@ body.dragging .dropzone { opacity: 1; visibility: visible; transition: opacity 1
   font-family: inherit; font-size: 16px; font-weight: 500; color: var(--text);
   cursor: pointer; touch-action: manipulation;
 }
-.menu-item.danger { color: var(--ember); }
+.menu-item.danger { color: var(--ember-ink); }
 .menu-item:focus-visible { background: rgba(var(--lift),.08); outline: none; }
 .menu-item:active { background: rgba(var(--lift),.1); transition-duration: 60ms; }
 
