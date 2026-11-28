@@ -928,7 +928,30 @@ body.dragging .dropzone { opacity: 1; visibility: visible; transition: opacity 1
 }
 .play svg { width: 10px; height: 10px; fill: currentColor; transform: translateX(1px); }
 
-/* HEIC and PDFs paint nothing in an <img>, so the card says what the file is
+/* A PDF's tile is the top of its first page; the small tag says it is a document. */
+.shot img.page { object-position: left top; background: #fff; }
+.kind {
+  position: absolute; left: 8px; bottom: 8px;
+  height: 22px; padding: 0 7px; border-radius: 7px;
+  display: flex; align-items: center;
+  font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #fff;
+  background: rgba(18,14,26,.72);
+}
+
+/* In the viewer, the first page as a sheet of paper with the way to the whole document under it. */
+.pdf-view {
+  height: 100%; width: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  padding: 12px 16px; box-sizing: border-box;
+}
+.pdf-page { display: block; min-height: 0; flex: 0 1 auto; line-height: 0; }
+.viewer-stage .pdf-page img {
+  display: block; max-width: min(100%, 560px); max-height: calc(100dvh - 240px); width: auto; height: auto;
+  margin: 0 auto; border-radius: 6px; background: #fff;
+  box-shadow: 0 18px 50px rgba(0,0,0,.5);
+}
+
+/* HEIC and other files paint nothing in an <img>, so the card says what the file is
    instead of showing an empty frame. */
 .doc {
   font-size: 14px; font-weight: 800; letter-spacing: .08em;

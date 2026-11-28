@@ -72,6 +72,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   // cannot open itself, so those get a thumbnail in the grid but still no inline preview.
   // HEIC is the one format neither end can read.
   function hasThumb(name) { return isImage(name) && !/\.(heic|heif)$/i.test(name); }
+  // The server draws a PDF's first page as its picture (or answers 404 when it cannot, and the plain tile stays).
+  function isPdf(name) { return /\.pdf$/i.test(name); }
 
   function ext(name) {
     var i = name.lastIndexOf('.');
@@ -825,20 +827,38 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       img.decoding = 'async';
       img.alt = f.name;
       shot.appendChild(img);
+    } else if (isPdf(f.name)) {
+      // The top of the first page, where a letter's sender and title are, with a small PDF tag.
+      var pg = document.createElement('img');
+      pg.className = 'page';
+      pg.src = thumbUrl(g, f);
+      pg.loading = 'lazy';
+      pg.decoding = 'async';
+      pg.alt = f.name;
+      pg.onerror = function () { pg.remove(); tag.remove(); docTile(shot, f); };
+      shot.appendChild(pg);
+      var tag = document.createElement('span');
+      tag.className = 'kind';
+      tag.textContent = 'PDF';
+      shot.appendChild(tag);
     } else {
-      var doc = document.createElement('span');
-      doc.className = 'doc';
-      doc.textContent = ext(f.name);
-      shot.appendChild(doc);
-      // Without a picture the name is the only way to tell two documents apart.
-      var dn = document.createElement('span');
-      dn.className = 'doc-name';
-      dn.textContent = f.name;
-      shot.appendChild(dn);
+      docTile(shot, f);
     }
 
     shot.title = f.name + ' (' + bytes(f.size) + ')';
     return shot;
+  }
+
+  function docTile(shot, f) {
+    var doc = document.createElement('span');
+    doc.className = 'doc';
+    doc.textContent = ext(f.name);
+    shot.appendChild(doc);
+    // Without a picture the name is the only way to tell two documents apart.
+    var dn = document.createElement('span');
+    dn.className = 'doc-name';
+    dn.textContent = f.name;
+    shot.appendChild(dn);
   }
 
   /* ── the batch menu ────────────────────────────────────────────────────── */
@@ -1341,8 +1361,28 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       els.viewerStage.appendChild(v);
     } else if (isDisplayableImage(f.name)) {
       showPicture(g, f, href);
+    } else if (isPdf(f.name)) {
+      // The first page as a sheet of paper, and the whole document one tap away (on the page or the button).
+      var sheet = document.createElement('div');
+      sheet.className = 'pdf-view';
+      var open = document.createElement('a');
+      open.href = href; open.target = '_blank'; open.rel = 'noopener';
+      open.className = 'pdf-page';
+      open.setAttribute('aria-label', 'Open ' + f.name);
+      var pic = document.createElement('img');
+      pic.alt = '';
+      pic.src = thumbUrl(g, f);
+      pic.onerror = function () { open.remove(); };
+      open.appendChild(pic);
+      var btn = document.createElement('a');
+      btn.className = 'viewer-btn';
+      btn.href = href; btn.target = '_blank'; btn.rel = 'noopener';
+      btn.textContent = 'Open PDF';
+      sheet.appendChild(open);
+      sheet.appendChild(btn);
+      els.viewerStage.appendChild(sheet);
     } else {
-      // HEIC, PDFs and anything else the browser will not paint inline: say so and offer the file
+      // HEIC and anything else the browser will not paint inline: say so and offer the file
       // rather than showing an empty frame.
       var p = document.createElement('p');
       p.className = 'fallback';

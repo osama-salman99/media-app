@@ -20,6 +20,12 @@ import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
 import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.ImageOutputStream;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.io.IOUtils;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.rendering.ImageType;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -65,6 +71,16 @@ final class Thumbnails {
                 || n.endsWith(".tiff");
     }
 
+    /**
+     * A PDF's first page, drawn larger than a photo's thumbnail: the same picture fills the viewer as a preview of the
+     * page, and type stays readable there. About 60 KB each.
+     */
+    private static final int PAGE_EDGE = 720;
+
+    static boolean isPdf(String name) {
+        return name.toLowerCase(Locale.ROOT).endsWith(".pdf");
+    }
+
     private final Path cacheRoot;
 
     Thumbnails(Path cacheRoot) throws IOException {
@@ -74,6 +90,11 @@ final class Thumbnails {
         // would charge every decode to this service's memory budget twice over. Every stream below
         // is opened on a File instead, which seeks on disk and buffers nothing.
         ImageIO.setUseCache(false);
+        // PDFBox lists the system's fonts once and keeps the list in a file; it goes with the other derived data
+        // here rather than in the service user's home folder.
+        if (System.getProperty("pdfbox.fontcache") == null) {
+            System.setProperty("pdfbox.fontcache", cacheRoot.toString());
+        }
         log.info("thumbnail cache at {}", cacheRoot);
     }
 
@@ -85,12 +106,20 @@ final class Thumbnails {
      *     cannot read but the browser can.
      */
     Path of(Path source, String slug, String name) throws IOException {
-        if (!convertible(name)) return null;
+        boolean pdf = isPdf(name);
+        if (!convertible(name) && !pdf) return null;
         Path cached =
                 cacheRoot.resolve(slug.isBlank() ? "_" : slug).resolve(name + ".jpg").normalize();
         // The caller has already refused anything path-shaped, but the cache is a second filesystem
         // and gets its own check rather than inheriting someone else's.
         if (!cached.startsWith(cacheRoot)) return null;
+        // A PDF that could not be drawn (locked with a password, damaged) is remembered, so it is not tried again
+        // on every page view; a newer copy of the file gets a fresh try.
+        Path none = cached.resolveSibling(name + ".none");
+        if (pdf && Files.isRegularFile(none)
+                && Files.getLastModifiedTime(none).compareTo(Files.getLastModifiedTime(source)) >= 0) {
+            return null;
+        }
         if (Files.isRegularFile(cached)
                 && Files.getLastModifiedTime(cached).compareTo(Files.getLastModifiedTime(source))
                         >= 0) {
@@ -109,7 +138,13 @@ final class Thumbnails {
                             >= 0) {
                 return cached;
             }
-            return generate(source, cached);
+            if (!pdf) return generate(source, cached);
+            Path made = page(source, cached);
+            if (made == null) {
+                Files.createDirectories(none.getParent());
+                Files.writeString(none, "");
+            }
+            return made;
         } finally {
             DECODERS.release();
         }
@@ -121,6 +156,7 @@ final class Thumbnails {
         try {
             if (name != null) {
                 Files.deleteIfExists(p.resolve(name + ".jpg"));
+                Files.deleteIfExists(p.resolve(name + ".none"));
                 return;
             }
             if (!Files.isDirectory(p)) return;
@@ -136,6 +172,30 @@ final class Thumbnails {
         } catch (IOException ignored) {
             // as above
         }
+    }
+
+    /**
+     * Draws page one of a PDF. The file is read from disk as it is needed and anything PDFBox has to hold on to
+     * goes to temporary files, not the heap (this service runs in 256 MB); pictures inside the page are read at
+     * the size they are drawn, not at full resolution.
+     */
+    private Path page(Path source, Path cached) throws IOException {
+        BufferedImage img;
+        try (PDDocument doc =
+                Loader.loadPDF(source.toFile(), "", null, null, IOUtils.createTempFileOnlyStreamCache())) {
+            if (doc.getNumberOfPages() == 0) return null;
+            PDRectangle box = doc.getPage(0).getCropBox();
+            float longest = Math.max(box.getWidth(), box.getHeight());
+            if (!(longest > 0)) return null;
+            float scale = Math.min(4f, PAGE_EDGE / longest);
+            PDFRenderer renderer = new PDFRenderer(doc);
+            renderer.setSubsamplingAllowed(true);
+            img = renderer.renderImage(0, scale, ImageType.RGB);
+        } catch (IOException | RuntimeException e) {
+            log.warn("no page picture for {}: {}", source.getFileName(), e.toString());
+            return null;
+        }
+        return store(img, cached);
     }
 
     private Path generate(Path source, Path cached) throws IOException {
@@ -167,7 +227,10 @@ final class Thumbnails {
             return null;
         }
 
-        small = turnUpright(small, orientation(source));
+        return store(turnUpright(small, orientation(source)), cached);
+    }
+
+    private static Path store(BufferedImage small, Path cached) throws IOException {
         Files.createDirectories(cached.getParent());
         // Write beside the target and move into place, so a half-written file is never served and
         // two requests racing on the same photo cannot produce a torn one.

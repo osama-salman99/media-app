@@ -24,6 +24,8 @@ dependencies {
     implementation project(':version-core')
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    // Draws a PDF's first page for its thumbnail; nothing else in the app reads PDFs.
+    implementation 'org.apache.pdfbox:pdfbox:3.0.8'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'

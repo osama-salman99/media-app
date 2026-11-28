@@ -37,7 +37,11 @@ class PictureCacheTest {
 
     static void file() throws Exception {
         Files.createDirectories(LIB.resolve("kept"));
-        Files.writeString(LIB.resolve("kept/a.pdf"), "bytes of a");
+        // A real one-page PDF, so its thumbnail is a drawn page like any library PDF's.
+        try (var doc = new org.apache.pdfbox.pdmodel.PDDocument()) {
+            doc.addPage(new org.apache.pdfbox.pdmodel.PDPage());
+            doc.save(LIB.resolve("kept/a.pdf").toFile());
+        }
     }
 
     @Test

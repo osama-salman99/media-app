@@ -554,6 +554,8 @@ public class MediaController {
         Path t = thumbs.of(p, slug == null ? "" : slug, name);
         ResponseEntity.BodyBuilder res = ResponseEntity.ok();
         if (v != null) res.header(HttpHeaders.CACHE_CONTROL, KEEP);
+        // A PDF with no page picture has nothing an <img> could show; the page then draws its plain document tile.
+        if (t == null && Thumbnails.isPdf(name)) return ResponseEntity.notFound().build();
         if (t == null) {
             return res.header(HttpHeaders.CONTENT_TYPE, probe(p)).body(new FileSystemResource(p));
         }
