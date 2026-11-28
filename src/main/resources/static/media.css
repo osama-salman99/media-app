@@ -990,6 +990,50 @@ footer {
   font-size: 12px; font-weight: 300; color: var(--soft);
 }
 #totals { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+footer { align-items: center; }
+
+/* Recently deleted: shown only while something can still come back. */
+.bin-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 7px;
+  height: 44px; padding: 0 12px; margin: -8px -4px -8px 0; border-radius: 14px;
+  font-family: inherit; font-size: 14px; font-weight: 500; color: var(--soft);
+  background: none; border: 0; cursor: pointer; touch-action: manipulation;
+  transition: background 160ms ease, color 160ms ease;
+}
+.bin-btn[hidden] { display: none; }
+.bin-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.bin-count {
+  min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: var(--text); background: rgba(var(--lift),.12);
+  font-variant-numeric: tabular-nums;
+}
+.bin-btn:active { background: rgba(var(--lift),.1); color: var(--text); transition-duration: 60ms; }
+.bin-btn:focus-visible { background: rgba(var(--lift),.08); outline: none; }
+@media (hover: hover) and (pointer: fine) {
+  .bin-btn:hover { color: var(--text); background: rgba(var(--lift),.07); }
+  .bin-put:not(:disabled):hover { background: rgba(var(--lift),.16); }
+}
+
+.bin-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 10px; }
+.bin-pic { display: flex; align-items: center; justify-content: center; color: var(--soft); }
+.bin-pic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.bin-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.bin-text .mover-label { flex: none; }
+.bin-meta { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 14px; color: var(--soft); }
+.bin-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bin-days { flex: none; display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.bin-days svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.bin-days.soon { color: var(--ember-ink); }
+.bin-put {
+  flex: none; height: 44px; padding: 0 16px; border-radius: 14px;
+  font-family: inherit; font-size: 15px; font-weight: 650; color: var(--amber-ink);
+  background: rgba(var(--lift),.08); border: 1px solid rgba(var(--lift),.12);
+  cursor: pointer; touch-action: manipulation; transition: background 160ms ease, opacity 160ms ease;
+}
+.bin-put:active { background: rgba(var(--lift),.18); transition-duration: 60ms; }
+.bin-put:disabled { opacity: .5; cursor: default; }
+
 
 /* ── viewer ──────────────────────────────────────────────────────────────── */
 

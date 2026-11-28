@@ -34,6 +34,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     pickBtn: $('pickBtn'), pickbar: $('pickbar'), pickCount: $('pickCount'), pickMove: $('pickMove'), pickOff: $('pickOff'),
     mover: $('mover'), moverTitle: $('moverTitle'), moverClose: $('moverClose'), moverName: $('moverName'),
     moverNew: $('moverNew'), moverList: $('moverList'), viewerMove: $('viewerMove'),
+    bin: $('bin'), binList: $('binList'), binBtn: $('binBtn'), binCount: $('binCount'),
     field: $('field')
   };
   var fill = els.bar.firstElementChild;
@@ -1146,6 +1147,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         }
         draw(d, text);
       })
+      .then(function (v) { loadBin(); return v; })
       .catch(function (e) {
         // Signed out: a library this page was sent stays (the card says what to do). Only a kept copy on screen, or a
         // first open: nothing is shown, since nothing confirmed it may be seen.
@@ -1482,7 +1484,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (!staged.length && !sending) { fromFab = true; els.file.click(); }
   };
   els.sheetClose.onclick = closeSheet;
-  els.scrim.onclick = function () { if (moving) closeMover(); else closeSheet(); };
+  els.scrim.onclick = function () { if (binOpen) closeBin(); else if (moving) closeMover(); else closeSheet(); };
   if (narrow.addEventListener) narrow.addEventListener('change', place);
   place();
   els.upload.onclick = send;
@@ -1626,6 +1628,100 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     else { els.mover.classList.remove('open'); setTimeout(gone, still() ? 0 : ms); }
   }
   els.moverClose.onclick = function () { closeMover(); };
+
+  /* ── recently deleted ──────────────────────────────────────────────────── */
+  // A delete waits a week in the trash. Undo on the message reaches it for seven seconds; this reaches it all week.
+  var bin = [], binOpen = false;
+  function loadBin() {
+    return api('/api/trash').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d) return;
+      bin = d.entries || [];
+      els.binBtn.hidden = !bin.length;
+      els.binCount.textContent = bin.length;
+      if (binOpen) { if (bin.length) binRows(); else closeBin(); }
+    }).catch(function () {});
+  }
+  function binSheet() {
+    return window.osmosisSheet ? osmosisSheet(els.bin, { body: els.binList, grips: '.grab, .mover-head', close: closeBin }) : null;
+  }
+  function openBin() {
+    binOpen = true;
+    binRows();
+    scrimShow(false);
+    els.bin.hidden = false;
+    void els.bin.offsetHeight;
+    els.bin.classList.add('open');
+    var c = binSheet();
+    if (c) c.open();
+  }
+  function closeBin(ms) {
+    if (!binOpen) return;
+    binOpen = false;
+    var c = els.bin.osmosisSheet;
+    ms = typeof ms === 'number' ? ms : (c ? 320 : 220);
+    scrimHide(ms);
+    var gone = function () { if (!binOpen) { els.bin.classList.remove('open'); els.bin.hidden = true; } };
+    if (c) c.close(ms, gone);
+    else { els.bin.classList.remove('open'); setTimeout(gone, still() ? 0 : ms); }
+  }
+  els.binBtn.onclick = openBin;
+  $('binClose').onclick = function () { closeBin(); };
+  var DAY = 86400000;
+  function binRows() {
+    els.binList.textContent = '';
+    bin.forEach(function (e) {
+      var row = document.createElement('div');
+      row.className = 'bin-row';
+      var pic = document.createElement('span');
+      pic.className = 'mover-pic bin-pic';
+      pic.innerHTML = e.count > 1
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="12" height="12" rx="2"/><path d="M8 4.5h9.5A2.5 2.5 0 0 1 20 7v9.5"/></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path d="M14 3.5V8h4"/></svg>';
+      var txt = document.createElement('span');
+      txt.className = 'bin-text';
+      var nm = document.createElement('span');
+      nm.className = 'mover-label';
+      nm.textContent = e.batch;
+      var meta = document.createElement('span');
+      meta.className = 'bin-meta';
+      var what = document.createElement('span');
+      what.className = 'bin-what';
+      what.textContent = e.count > 1 ? plural(e.count, 'file') : e.first;
+      // Days it can still come back, as a clock and a number.
+      var left = Math.max(1, Math.ceil((Date.parse(e.until) - Date.now()) / DAY));
+      var days = document.createElement('span');
+      days.className = 'bin-days' + (left <= 1 ? ' soon' : '');
+      days.title = 'Kept ' + plural(left, 'more day');
+      days.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/></svg>';
+      days.appendChild(document.createTextNode(left + 'd'));
+      meta.appendChild(what); meta.appendChild(days);
+      txt.appendChild(nm); txt.appendChild(meta);
+      var put = document.createElement('button');
+      put.type = 'button';
+      put.className = 'bin-put';
+      put.textContent = 'Put back';
+      put.setAttribute('aria-label', 'Put back ' + (e.count > 1 ? plural(e.count, 'file') + ' of ' + e.batch : e.first));
+      put.onclick = function () { putBack(e, row, put); };
+      row.appendChild(pic); row.appendChild(txt); row.appendChild(put);
+      els.binList.appendChild(row);
+    });
+  }
+  // Put back: the files return to their batch, the sheet goes, and the page brings that batch into view: seeing them
+  // again is why they were put back.
+  function putBack(e, row, btn) {
+    btn.disabled = true;
+    api('/api/trash/' + encodeURIComponent(e.id) + '/restore', { method: 'POST' }).then(function (r) {
+      if (!r.ok) { btn.disabled = false; refused('Put back', r); return; }
+      bin = bin.filter(function (x) { return x.id !== e.id; });
+      els.binCount.textContent = bin.length;
+      els.binBtn.hidden = !bin.length;
+      row.remove();
+      closeBin();
+      tell('Put back in ' + e.batch + '.');
+      revealNext = true;
+      refresh().then(function () { revealNext = false; });
+    }).catch(function (x) { btn.disabled = false; failed('Put back')(x); });
+  }
 
   function moverRows() {
     els.moverList.textContent = '';
@@ -1867,6 +1963,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   });
 
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && binOpen) { closeBin(); return; }
     if (e.key === 'Escape' && moving) { closeMover(); return; }
     if (moving) return;
     if (!view) { if (e.key === 'Escape') { closeMenu(); closeSheet(); pickEnd(); } return; }

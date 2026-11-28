@@ -104,6 +104,28 @@ class TrashTest {
     }
 
     @Test
+    void recentlyDeletedListsWhatCanComeBackNewestFirst() throws Exception {
+        batch("keep", "Keep", "k1.jpg", "k2.jpg");
+        batch("gone", "Gone for now", "g1.jpg", "g2.jpg", "g3.jpg");
+        String one = undoOf(mvc.perform(delete("/api/media/keep/k1.jpg").cookie(TestCookies.owner())));
+        Thread.sleep(20);
+        String all = undoOf(mvc.perform(delete("/api/media/group/gone").cookie(TestCookies.owner())));
+        Files.setLastModifiedTime(LIB.resolve(".trash").resolve(one).resolve(".slug"),
+                FileTime.from(Instant.now().minus(Duration.ofDays(1))));
+        mvc.perform(get("/api/trash").cookie(TestCookies.owner()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entries[?(@.id=='" + all + "')].batch").value("Gone for now"))
+                .andExpect(jsonPath("$.entries[?(@.id=='" + all + "')].count").value(3))
+                .andExpect(jsonPath("$.entries[?(@.id=='" + one + "')].batch").value("Keep"))
+                .andExpect(jsonPath("$.entries[?(@.id=='" + one + "')].first").value("k1.jpg"));
+        String body = mvc.perform(get("/api/trash").cookie(TestCookies.owner())).andReturn().getResponse().getContentAsString();
+        assertThat(body.indexOf(all)).isLessThan(body.indexOf(one));
+        mvc.perform(post("/api/trash/" + all + "/restore").cookie(TestCookies.owner())).andExpect(status().isOk());
+        mvc.perform(get("/api/trash").cookie(TestCookies.owner()))
+                .andExpect(jsonPath("$.entries[?(@.id=='" + all + "')]", hasSize(0)));
+    }
+
+    @Test
     void anUndoIdNeverNamesAPath() throws Exception {
         mvc.perform(post("/api/trash/..%2F..%2Fetc/restore").cookie(TestCookies.owner()))
                 .andExpect(status().is4xxClientError());

@@ -615,6 +615,42 @@ public class MediaController {
         return ResponseEntity.ok(Map.of("restored", n, "slug", slug));
     }
 
+    /**
+     * What was deleted in the last week and can still be put back, newest first. Before, the only way back was the Undo
+     * on the message right after a delete, gone after seven seconds; the files sat a week in the trash out of reach.
+     */
+    @GetMapping("/api/trash")
+    public ResponseEntity<?> trashList() throws IOException {
+        sweepTrash();
+        List<Map<String, Object>> out = new ArrayList<>();
+        try (var s = Files.list(trash)) {
+            for (Path e : s.toList()) {
+                Path items = e.resolve("items"), slugFile = e.resolve(".slug");
+                if (!Files.isDirectory(items) || !Files.isRegularFile(slugFile)) continue;
+                List<Map<String, Object>> files = filesIn(items);
+                if (files.isEmpty()) continue;
+                String slug = Files.readString(slugFile).trim();
+                Instant at = Files.getLastModifiedTime(slugFile).toInstant();
+                // The batch's name: kept with a deleted batch, else the batch's own while it still exists.
+                Path home = slug.isEmpty() ? null : groupDir(slug);
+                String batch = slug.isEmpty() ? UNLABELLED_NAME
+                        : Files.isRegularFile(items.resolve(LABEL_FILE)) ? readLabel(items, slug)
+                        : home != null && Files.isDirectory(home) ? readLabel(home, slug) : readLabel(items, slug);
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("id", e.getFileName().toString());
+                m.put("batch", batch);
+                m.put("count", files.size());
+                m.put("bytes", files.stream().mapToLong(f -> (long) f.get("size")).sum());
+                m.put("first", files.get(0).get("name"));
+                m.put("deleted", at.toString());
+                m.put("until", at.plus(TRASH_KEEP).toString());
+                out.add(m);
+            }
+        }
+        out.sort(Comparator.comparing((Map<String, Object> m) -> (String) m.get("deleted")).reversed());
+        return ResponseEntity.ok(Map.of("entries", out));
+    }
+
     private Path newTrashEntry(String slug) throws IOException {
         sweepTrash();
         Path into = trash.resolve(java.util.HexFormat.of().formatHex(randomBytes()));

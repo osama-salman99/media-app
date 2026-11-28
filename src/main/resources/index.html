@@ -156,6 +156,12 @@
   <!-- At the end of what scrolls, under both panels. -->
   <footer>
     <span id="totals"></span>
+    <!-- Only while something deleted in the last week can still come back. -->
+    <button type="button" class="bin-btn" id="binBtn" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M10 4h4M6.5 7l1 13h9l1-13"/><path d="M9.5 14.5l2.5-2.5 2.5 2.5M12 12v5"/></svg>
+      <span>Recently deleted</span>
+      <span class="bin-count" id="binCount"></span>
+    </button>
   </footer>
   </main>
 </div>
@@ -192,6 +198,18 @@
     <button type="button" class="mover-go" id="moverNew">Move</button>
   </div>
   <div class="mover-list" id="moverList"></div>
+</section>
+
+<!-- Recently deleted: a week to put anything back. -->
+<section class="panel mover bin" id="bin" role="dialog" aria-modal="true" aria-labelledby="binTitle" hidden>
+  <span class="grab" aria-hidden="true"></span>
+  <div class="mover-head">
+    <span class="label" id="binTitle">Recently deleted</span>
+    <button type="button" class="sheet-x" id="binClose" aria-label="Close" title="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="mover-list" id="binList"></div>
 </section>
 
 <button type="button" class="add-fab" id="addFab">
