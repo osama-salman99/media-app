@@ -554,7 +554,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
   function peek(sec, grid) {
     var g = sec.__g, key = g.slug || 'unlabelled';
-    var old = grid.querySelector(':scope > .rest');
+    var old = grid.querySelector(':scope > .more-tile');
     if (old) old.remove();
     var tiles = grid.querySelectorAll(':scope > .shot');
     var c = colsOf(grid), limit = c * 2;
@@ -564,7 +564,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var next = g.files[limit - 1], hidden = tiles.length - (limit - 1);
     var rest = document.createElement('button');
     rest.type = 'button';
-    rest.className = 'rest';
+    rest.className = 'more-tile';   // not "rest": the light field takes that class while the tab is hidden
     rest.setAttribute('aria-label', 'Show ' + hidden + ' more in ' + g.label);
     if (next && hasThumb(next.name)) {
       var img = document.createElement('img');
