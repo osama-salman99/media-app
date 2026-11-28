@@ -858,6 +858,19 @@ body.dragging .dropzone { opacity: 1; visibility: visible; transition: opacity 1
   cursor: pointer; touch-action: manipulation;
 }
 .menu-item.danger { color: var(--ember-ink); }
+/* The second step of deleting a batch: the item fills red and says how many files go. White on this red reads at 5:1. */
+.menu-item.danger.sure { background: #C8341E; color: #fff; font-weight: 700; animation: vfade 140ms ease; }
+
+/* Renaming: the batch's name turns into a field in the same place, its dots step aside. */
+.head.renaming .fold { display: none; }
+.head.renaming .more { visibility: hidden; }
+.rename {
+  flex: 1 1 auto; min-width: 0; height: 44px; margin-left: -8px; padding: 0 10px;
+  font-family: inherit; font-size: 17px; font-weight: 800; letter-spacing: -.025em; color: var(--text);
+  background: rgba(var(--lift),.07); border: 1px solid color-mix(in srgb, var(--amber) 65%, transparent);
+  border-radius: 12px; outline: none;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 14%, transparent);
+}
 .menu-item:focus-visible { background: rgba(var(--lift),.08); outline: none; }
 .menu-item:active { background: rgba(var(--lift),.1); transition-duration: 60ms; }
 

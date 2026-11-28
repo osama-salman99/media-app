@@ -851,14 +851,23 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       b.className = 'menu-item' + (cls ? ' ' + cls : '');
       b.setAttribute('role', 'menuitem');
       b.textContent = text;
-      b.onclick = function () { closeMenu(); fn(); };
+      b.onclick = function (e) { if (fn(b, e) !== false) closeMenu(); };
       el.appendChild(b);
     }
     if (g.slug) item('Add files here', '', function () { addTo(g); });
     if (g.slug) item('Download all', '', function () { downloadAll(g); });
-    item('Rename batch', '', function () { rename(g); });
+    item('Rename batch', '', function () { closeMenu(); rename(g); });
     item('Move files', '', function () { movePick(g); });
-    if (g.slug) item('Delete batch', 'danger', function () { deleteGroup(g); });
+    // A whole batch goes at once, so the first tap only turns the item into a red "Delete 22 files"; the second
+    // deletes, and Undo follows as for one file. Tapping anywhere else leaves the batch alone.
+    if (g.slug) item('Delete batch', 'danger', function (b) {
+      if (!b.classList.contains('sure')) {
+        b.classList.add('sure');
+        b.textContent = 'Delete ' + plural(g.count, 'file');
+        return false;
+      }
+      deleteGroup(g);
+    });
     document.body.appendChild(el);
     var z = pageZoom(), b = from.getBoundingClientRect(), h = el.offsetHeight, w = el.offsetWidth;
     var r = { top: b.top / z, bottom: b.bottom / z, right: b.right / z }, vw = window.innerWidth / z, vh = window.innerHeight / z;
@@ -926,23 +935,57 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     })();
   }
 
+  /* Rename happens on the batch's own name: it becomes a field with the name selected. Done or tapping away
+     saves, Esc puts the old name back. The new name shows at once; if the server refuses, the old one returns. */
+  function sectionOf(g) {
+    var found = null;
+    secs.forEach(function (sec) { if (sec.__g && (sec.__g.slug || 'unlabelled') === (g.slug || 'unlabelled')) found = sec; });
+    return found;
+  }
   function rename(g) {
-    var next = prompt('Rename this batch', g.label);
-    if (next === null || !next.trim() || next.trim() === g.label) return;
-    api('/api/media/' + encodeURIComponent(g.slug || 'unlabelled'), {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ label: next.trim() })
-    }).then(function (r) {
-      if (!r.ok) { refused('Rename', r); return; }
-      return r.json().then(function (d) { tell('Renamed to "' + d.label + '".'); refresh(); });
-    }).catch(failed('Rename'));
+    var sec = sectionOf(g), head = sec && sec.querySelector(':scope > .head');
+    if (!head || head.querySelector('.rename')) return;
+    var field = document.createElement('input');
+    field.className = 'rename';
+    field.value = g.label;
+    field.setAttribute('aria-label', 'Batch name');
+    field.setAttribute('autocomplete', 'off');
+    field.setAttribute('autocapitalize', 'sentences');
+    field.setAttribute('enterkeyhint', 'done');
+    field.maxLength = 120;
+    head.classList.add('renaming');
+    head.insertBefore(field, head.firstChild);
+    field.focus();
+    field.select();
+    var done = false;
+    function finish(save) {
+      if (done) return;
+      done = true;
+      var next = field.value.trim();
+      head.classList.remove('renaming');
+      field.remove();
+      if (!save || !next || next === g.label) return;
+      var nm = head.querySelector('.name'), was = nm ? nm.textContent : '';
+      if (nm) nm.textContent = next;
+      api('/api/media/' + encodeURIComponent(g.slug || 'unlabelled'), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label: next })
+      }).then(function (r) {
+        if (!r.ok) { if (nm) nm.textContent = was; refused('Rename', r); return; }
+        return r.json().then(function () { refresh(); });
+      }).catch(function (e) { if (nm) nm.textContent = was; failed('Rename')(e); });
+    }
+    field.addEventListener('keydown', function (e) {
+      if (e.isComposing) return;
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
+    });
+    field.addEventListener('blur', function () { finish(true); });
   }
 
   function deleteGroup(g) {
     if (!g.slug) { tell('Unnamed files can only be deleted one by one.', 'err'); return; }
-    // One question still, because a whole batch goes at once; Undo follows as for a single file.
-    if (!confirm('Delete "' + g.label + '" (' + plural(g.count, 'file') + ')?')) return;
     api('/api/media/group/' + encodeURIComponent(g.slug), { method: 'DELETE' }).then(function (r) {
       if (!r.ok) { refused('Delete', r); return; }
       undoer(r).then(function (undo) { tell('Deleted "' + g.label + '".', '', undo); });
