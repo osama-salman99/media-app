@@ -112,7 +112,7 @@ class SlicedUploadTest {
         mvc.perform(slice("ZZZZZZZZZZZZZZZZ", 0, 1, "x", "a.txt", "bad")).andExpect(status().isBadRequest());
         mvc.perform(slice("aaaaaaaaaaaaaaaa0007", 0, 2, "toolong", "a.txt", "bad")).andExpect(status().isBadRequest());
         mvc.perform(slice("aaaaaaaaaaaaaaaa0008", 0, MediaController.MAX_FILE + 1, "x", "a.txt", "bad"))
-                .andExpect(status().isPayloadTooLarge());
+                .andExpect(status().isContentTooLarge());
         mvc.perform(slice("aaaaaaaaaaaaaaaa0009", 0, 1, "x", "a.txt", "bad")
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED))
                 .andExpect(status().isUnsupportedMediaType());
