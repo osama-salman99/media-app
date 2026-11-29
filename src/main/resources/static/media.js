@@ -81,14 +81,16 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     return i > 0 ? name.slice(i + 1).toUpperCase() : 'FILE';
   }
 
-  // The day a batch last changed: "Today", "9 Nov", or "9 Nov 2025" from another year.
+  // The day a batch last changed: "Today", "9 Nov", or "9 Nov 2025" from another year. Spelled out here rather
+  // than by toLocaleDateString, whose first call sets up the browser's date formatting: the slowest step of the
+  // first draw on a slowed phone (~0.1 s of 0.25 s).
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
   function day(iso) {
     var d = new Date(iso), now = new Date();
     if (isNaN(d)) return '';
     if (d.toDateString() === now.toDateString()) return 'Today';
-    var o = { day: 'numeric', month: 'short' };
-    if (d.getFullYear() !== now.getFullYear()) o.year = 'numeric';
-    return d.toLocaleDateString('en-GB', o);
+    var out = d.getDate() + ' ' + MONTHS[d.getMonth()];
+    return d.getFullYear() !== now.getFullYear() ? out + ' ' + d.getFullYear() : out;
   }
 
   /* Every call to the server. When the sign-in has run out, the login wall answers with a redirect to the
@@ -478,7 +480,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     out.sort(function (a, b) {
       if (by === 'size') return b.bytes - a.bytes;
       if (by === 'name') return a.label.localeCompare(b.label);
-      return (b.modified || '').localeCompare(a.modified || '');
+      // Times are ISO text, which sorts as plain text; localeCompare would set up the browser's collation first,
+      // a tenth of a second of a slowed phone's first draw.
+      var x = a.modified || '', y = b.modified || '';
+      return x < y ? 1 : x > y ? -1 : 0;
     });
     return out;
   }
@@ -552,12 +557,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     }
     return cols;
   }
-  function peek(sec, grid) {
+  // known: the column count when the caller has just counted it, so a run of batches is measured once rather than
+  // laid out again after each one changes.
+  function peek(sec, grid, known) {
     var g = sec.__g, key = g.slug || 'unlabelled';
     var old = grid.querySelector(':scope > .more-tile');
     if (old) old.remove();
     var tiles = grid.querySelectorAll(':scope > .shot');
-    var c = colsOf(grid), limit = c * 2;
+    var c = known || colsOf(grid), limit = c * 2;
     var all = !c || expanded[key] || picking || els.search.value.trim() || tiles.length <= limit;
     tiles.forEach(function (el, i) { el.classList.toggle('over', !all && i >= limit - 1); });
     if (all) return;
@@ -615,9 +622,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       tops = moving.map(function (el) { return el.getBoundingClientRect().top; });
       hidden = [].slice.call(els.list.querySelectorAll('.grid > .shot.over'));
     }
+    var c = 0;
     secs.forEach(function (sec) {
       var grid = sec.querySelector(':scope > .grid');
-      if (grid && !grid.hidden && sec.__g) peek(sec, grid);
+      if (grid && !grid.hidden && sec.__g) { c = c || colsOf(grid); peek(sec, grid, c); }
     });
     if (!smooth) return;
     var view = window.innerHeight;
@@ -796,7 +804,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     });
     secs.forEach(function (sec, key) { if (!keep.has(key)) { sec.remove(); secs.delete(key); } });
     // Once every batch is in the page, so the columns can be counted on one that is on screen.
-    toPeek.forEach(function (p) { peek(p[0], p[1]); });
+    var c = 0;
+    for (var t = 0; !c && t < toPeek.length; t++) c = colsOf(toPeek[t][1]);
+    toPeek.forEach(function (p) { peek(p[0], p[1], c); });
 
     // Tiles of files that are gone are let go.
     var live = new Set();
