@@ -667,8 +667,13 @@ public class MediaController {
         return b;
     }
 
-    /** Deletes for good whatever has sat in the trash longer than a week. */
-    void sweepTrash() {
+    /**
+     * Deletes for good whatever has sat in the trash longer than a week. Runs every hour as well as on each delete: before,
+     * it ran only when someone deleted or opened the trash, so a quiet week left files on disk past the date the page gave.
+     */
+    @org.springframework.scheduling.annotation.Scheduled(
+            fixedDelayString = "${app.media.trash-sweep:PT1H}", initialDelayString = "${app.media.trash-sweep:PT1H}")
+    synchronized void sweepTrash() {
         java.time.Instant cutoff = Instant.now().minus(TRASH_KEEP);
         try (var s = Files.list(trash)) {
             for (Path e : s.toList()) {

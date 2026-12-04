@@ -2,6 +2,7 @@ package work.osmosis.mediaapp;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * A private media library at media.example.test: originals in, originals out, nothing recompressed.
@@ -14,6 +15,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * (default-deny; see {@code application.yml}). This app never checks a password itself.
  */
 @SpringBootApplication
+@EnableScheduling
 public class MediaAppApplication {
     public static void main(String[] args) {
         SpringApplication.run(MediaAppApplication.class, args);
