@@ -29,6 +29,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     viewerPos: $('viewerPos'), viewerDl: $('viewerDl'), viewerGlow: $('viewerGlow'),
     viewerPrev: $('viewerPrev'), viewerNext: $('viewerNext'), viewerClose: $('viewerClose'),
     viewerDel: $('viewerDel'), viewerDlText: $('viewerDlText'),
+    viewerQ: $('viewerQ'), viewerQText: $('viewerQText'), viewerQNow: $('viewerQNow'), viewerQMenu: $('viewerQMenu'),
     uploader: $('uploader'), sheetClose: $('sheetClose'), scrim: $('scrim'),
     addFab: $('addFab'), addFabText: $('addFabText'),
     pickBtn: $('pickBtn'), pickbar: $('pickbar'), pickCount: $('pickCount'), pickMove: $('pickMove'), pickOff: $('pickOff'),
@@ -1261,6 +1262,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     view = null;
     var v = els.viewerStage.querySelector('video');
     if (v) v.pause();               // a playing video stops at once
+    stopVideo();
     document.body.style.overflow = '';
     els.viewer.classList.add('closing');
     closing = setTimeout(function () {
@@ -1395,8 +1397,202 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (img && img.naturalWidth) fitTo(img, img.naturalWidth, img.naturalHeight, img.classList.contains('standin'));
   });
 
+  /* ── a video's size: the original first, smaller copies for a slow connection ─
+     Long videos get a 720p and a 480p copy on the server (made once, in the background). The choice is kept on this
+     phone: the original by default, a fixed smaller size, or Auto, which plays the original and steps down to the
+     copies (and lets the player pick between them) only when the film keeps stopping to load, and goes back up once
+     the connection has room for the original again. */
+  var QKEY = 'media-quality';
+  var hlsLoading = null;
+  var playing = null; // the video in the viewer: { v, f, href, mode, low, hls, started, showing, waitAt, stalls[], upAt }
+  function loadHls() {
+    if (window.Hls) return Promise.resolve(window.Hls);
+    if (!hlsLoading) {
+      hlsLoading = new Promise(function (ok, no) {
+        var s = document.createElement('script');
+        s.src = '/hls.light.min.js?v=1.7.4';
+        s.onload = function () { if (window.Hls) ok(window.Hls); else no(new Error('no player')); };
+        s.onerror = function () { hlsLoading = null; no(new Error('the player did not load')); };
+        document.head.appendChild(s);
+      });
+    }
+    return hlsLoading;
+  }
+  function savedQuality() { try { return localStorage.getItem(QKEY) || 'top'; } catch (e) { return 'top'; } }
+  function ready(f) { return f.stream && f.stream.state === 'ready'; }
+  function sizeName(w, h) { var l = Math.max(w || 0, h || 0); return l >= 1200 ? '720p' : '480p'; }
+  function modeFor(f) {
+    var want = savedQuality();
+    if (!ready(f)) return 'top';
+    if (want === 'auto' || want === 'top') return want;
+    return f.stream.levels.indexOf(want) >= 0 ? want : 'top';
+  }
+
+  function stopVideo() {
+    var p = playing;
+    playing = null;
+    closeQ();
+    els.viewerQ.hidden = true;
+    if (!p) return;
+    clearInterval(p.timer);
+    if (p.hls) { try { p.hls.destroy(); } catch (e) {} }
+  }
+
+  function startVideo(v, f, href) {
+    stopVideo();
+    var p = playing = { v: v, f: f, href: href, mode: modeFor(f), low: false, hls: null, started: false, stalls: [], upAt: 0, upTries: 0 };
+    els.viewerQ.hidden = !f.stream;
+    // A stop to load counts only once a source has been playing, and never for a jump the owner made.
+    v.addEventListener('playing', function () {
+      if (p.waitAt && p.settled) noteStall(p, Date.now() - p.waitAt);
+      p.waitAt = 0;
+      p.started = p.settled = true;
+    });
+    v.addEventListener('waiting', function () { if (p.settled && !v.seeking) p.waitAt = Date.now(); });
+    // Auto on a copy: every 10 s, see whether the connection has room for the original again.
+    p.timer = setInterval(function () { maybeUp(p); }, 10000);
+    source(p, p.mode);
+  }
+
+  // A stall on the original under Auto: one longer than 2 s, or the third in half a minute, steps down.
+  function noteStall(p, ms) {
+    var now = Date.now();
+    p.stalls = p.stalls.filter(function (t) { return now - t < 30000; });
+    p.stalls.push(now);
+    if (p.mode !== 'auto' || p.low || !ready(p.f)) return;
+    if (ms > 2000 || p.stalls.length >= 3) { p.low = true; p.stalls = []; source(p, 'auto'); }
+  }
+  function maybeUp(p) {
+    if (playing !== p || p.mode !== 'auto' || !p.low || !p.hls || p.v.paused) return;
+    var v = p.v, need = p.f.size * 8 / (v.duration || 1);
+    var ahead = 0;
+    for (var i = 0; i < v.buffered.length; i++) { if (v.buffered.start(i) <= v.currentTime && v.buffered.end(i) >= v.currentTime) ahead = v.buffered.end(i) - v.currentTime; }
+    // Room for the original with plenty to spare, three checks running, and not straight after a failed try.
+    if (p.hls.bandwidthEstimate > need * 2.5 && ahead > 15 && Date.now() - p.upAt > 300000 * p.upTries) {
+      p.good = (p.good || 0) + 1;
+      if (p.good >= 3) { p.good = 0; p.low = false; p.upAt = Date.now(); p.upTries++; source(p, 'auto'); }
+    } else { p.good = 0; }
+  }
+
+  // Plays this mode from where the film is now, playing on if it was.
+  function source(p, mode) {
+    var v = p.v, at = v.currentTime || 0, go = !p.started || !v.paused;
+    if (p.hls) { try { p.hls.destroy(); } catch (e) {} p.hls = null; }
+    p.mode = mode;
+    p.settled = false;
+    p.waitAt = 0;
+    // Autoplay rather than a later play(): a phone allows it for a video opened by a tap, whenever it is ready.
+    v.autoplay = go;
+    var resume = function () {
+      if (at > 0) { try { v.currentTime = at; } catch (e) {} }
+      if (go) { var r = v.play(); if (r && r.catch) r.catch(function () {}); }
+    };
+    if (mode === 'top' || (mode === 'auto' && !p.low)) {
+      p.showing = p.f.stream ? p.f.stream.original : '';
+      drawQ();
+      v.addEventListener('loadedmetadata', resume, { once: true });
+      v.src = p.href;
+      return;
+    }
+    var url = '/api/stream/' + p.f.stream.key + '/' + (mode === 'auto' ? 'master.m3u8' : mode + '/index.m3u8');
+    p.showing = mode === 'auto' ? '' : mode;
+    drawQ();
+    loadHls().then(function (Hls) {
+      if (playing !== p || p.mode !== mode) return;
+      if (Hls.isSupported()) {
+        var h = p.hls = new Hls({ startPosition: at, maxBufferLength: 30, backBufferLength: 30 });
+        h.on(Hls.Events.MANIFEST_PARSED, function () { if (go) { var r = v.play(); if (r && r.catch) r.catch(function () {}); } });
+        h.on(Hls.Events.LEVEL_SWITCHED, function (e, d) {
+          var L = h.levels[d.level];
+          if (L && playing === p) { p.showing = sizeName(L.width, L.height); drawQ(); }
+        });
+        h.on(Hls.Events.ERROR, function (e, d) {
+          // A copy that cannot be played: back to the original, which always works.
+          if (d.fatal && playing === p) { p.low = false; source(p, 'top'); }
+        });
+        h.loadSource(url);
+        h.attachMedia(v);
+      } else if (v.canPlayType('application/vnd.apple.mpegurl')) {
+        v.addEventListener('loadedmetadata', resume, { once: true });
+        v.src = url;
+      } else {
+        source(p, 'top');
+      }
+    }, function () { if (playing === p) source(p, 'top'); });
+  }
+
+  // The size button in the viewer's bar: what is chosen, and under Auto what plays now.
+  function drawQ() {
+    var p = playing;
+    if (!p || !p.f.stream) return;
+    var name = savedQuality();
+    if (!ready(p.f)) name = 'top';
+    els.viewerQText.textContent = name === 'auto' ? 'Auto' : name === 'top' ? p.f.stream.original : name;
+    els.viewerQNow.textContent = name === 'auto' && p.showing ? p.showing : '';
+    els.viewerQNow.hidden = !els.viewerQNow.textContent;
+    els.viewerQ.setAttribute('aria-label', 'Video size: ' + els.viewerQText.textContent + (els.viewerQNow.textContent ? ', playing ' + els.viewerQNow.textContent : ''));
+  }
+  function openQ() {
+    var p = playing;
+    if (!p || !p.f.stream) return;
+    var m = els.viewerQMenu, chosen = ready(p.f) ? savedQuality() : 'top';
+    m.innerHTML = '';
+    var rows = [['top', p.f.stream.original]];
+    if (ready(p.f)) {
+      p.f.stream.levels.forEach(function (l) { rows.push([l, l]); });
+      rows.push(['auto', 'Auto']);
+    }
+    rows.forEach(function (r) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'q-row' + (r[0] === chosen ? ' on' : '');
+      b.setAttribute('role', 'menuitemradio');
+      b.setAttribute('aria-checked', r[0] === chosen ? 'true' : 'false');
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+      var t = document.createElement('span');
+      t.textContent = r[1];
+      b.appendChild(t);
+      b.onclick = function () {
+        try { localStorage.setItem(QKEY, r[0]); } catch (e) {}
+        closeQ();
+        if (playing === p) { p.low = false; p.upTries = 0; source(p, r[0]); }
+      };
+      m.appendChild(b);
+    });
+    if (!ready(p.f)) {
+      // Still being made: say how far, so the owner knows smaller sizes are coming.
+      var soon = document.createElement('div');
+      soon.className = 'q-soon';
+      var bar = document.createElement('i');
+      bar.style.setProperty('--p', (p.f.stream.percent || 0) + '%');
+      var t2 = document.createElement('span');
+      t2.textContent = 'Smaller sizes ' + (p.f.stream.percent || 0) + '%';
+      soon.appendChild(t2);
+      soon.appendChild(bar);
+      m.appendChild(soon);
+    }
+    m.hidden = false;
+    els.viewerQ.setAttribute('aria-expanded', 'true');
+  }
+  function closeQ() {
+    els.viewerQMenu.hidden = true;
+    els.viewerQ.setAttribute('aria-expanded', 'false');
+  }
+  els.viewerQ.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (els.viewerQMenu.hidden) openQ(); else closeQ();
+  });
+  // With the menu open, a tap anywhere else only closes the menu (never the viewer behind it).
+  document.addEventListener('click', function (e) {
+    if (els.viewerQMenu.hidden || els.viewerQMenu.contains(e.target) || els.viewerQ.contains(e.target)) return;
+    e.stopPropagation();
+    e.preventDefault();
+    closeQ();
+  }, true);
+
   function drawViewer() {
     var g = view.group, f = g.files[view.index], href = seen(g, f);
+    stopVideo();
     els.viewerStage.innerHTML = '';
     parts(els.viewerName, [f.name, bytes(f.size)]);
     els.viewerPos.textContent = (view.index + 1) + ' / ' + g.files.length;
@@ -1413,11 +1609,10 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
     if (isVideo(f.name)) {
       var v = document.createElement('video');
-      v.src = href;
       v.controls = true;
-      v.autoplay = true;
       v.playsInline = true;
       els.viewerStage.appendChild(v);
+      startVideo(v, f, href);
     } else if (isDisplayableImage(f.name)) {
       showPicture(g, f, href);
     } else if (isPdf(f.name)) {
@@ -2024,6 +2219,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (e.key === 'Escape' && moving) { closeMover(); return; }
     if (moving) return;
     if (!view) { if (e.key === 'Escape') { closeMenu(); closeSheet(); pickEnd(); } return; }
+    if (e.key === 'Escape' && !els.viewerQMenu.hidden) { closeQ(); return; }
     if (e.key === 'Escape') closeViewer();
     else if (e.key === 'ArrowLeft') step(-1);
     else if (e.key === 'ArrowRight') step(1);

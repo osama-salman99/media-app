@@ -1076,6 +1076,7 @@ footer { align-items: center; }
 
 .viewer-bar {
   position: absolute; top: 0; left: 0; right: 0;
+  z-index: 2; /* above the picture, so the size menu that drops from it is too */
   display: flex; align-items: center; gap: 9px;
   padding: calc(12px + env(safe-area-inset-top)) 14px 12px;
 }
@@ -1127,6 +1128,65 @@ footer { align-items: center; }
   .viewer-icon:hover, .viewer-tool:hover { background: rgba(var(--lift),.13); }
 }
 .viewer-icon:active, .viewer-tool:active { background: rgba(var(--lift),.16); transition-duration: 60ms; }
+
+/* A long video's size: a pill in the top bar, its menu dropping beneath it. */
+.viewer-q {
+  flex: none; height: 44px; padding: 0 14px 0 11px; margin: -4px 0;
+  display: inline-flex; align-items: center; gap: 7px;
+  border-radius: 999px; cursor: pointer; touch-action: manipulation;
+  font-family: inherit; font-size: 13px; font-weight: 600; color: var(--text);
+  font-variant-numeric: tabular-nums;
+  background: rgba(var(--lift),.07);
+  border: 1px solid rgba(var(--lift),.14);
+  transition: background 200ms ease, border-color 200ms ease;
+}
+.viewer-q[hidden] { display: none; }
+.viewer-q svg {
+  width: 18px; height: 18px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round;
+}
+/* Under Auto: the size playing now, as a small chip of its own. */
+.viewer-q-now {
+  padding: 2px 7px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 600; color: var(--soft);
+  background: rgba(var(--lift),.10);
+}
+.viewer-q-now[hidden] { display: none; }
+.viewer-q:focus-visible { background: rgba(var(--lift),.13); outline: 2px solid color-mix(in srgb, var(--amber) 70%, transparent); }
+@media (hover: hover) and (pointer: fine) { .viewer-q:hover { background: rgba(var(--lift),.13); } }
+.viewer-q:active, .viewer-q[aria-expanded="true"] { background: rgba(var(--lift),.16); transition-duration: 60ms; }
+.viewer-qmenu {
+  position: absolute; z-index: 3;
+  top: calc(56px + env(safe-area-inset-top)); right: calc(62px + env(safe-area-inset-right));
+  min-width: 168px; padding: 6px;
+  display: flex; flex-direction: column; gap: 2px;
+  border-radius: 18px;
+  background: rgba(28, 22, 36, .96);
+  border: 1px solid rgba(var(--lift),.16);
+  box-shadow: 0 18px 50px rgba(0,0,0,.5);
+  animation: qin 160ms ease;
+}
+.viewer-qmenu[hidden] { display: none; }
+@keyframes qin { from { opacity: 0; transform: translateY(-4px); } }
+.q-row {
+  height: 44px; padding: 0 14px 0 10px; border: 0; border-radius: 12px;
+  display: flex; align-items: center; gap: 10px;
+  background: transparent; cursor: pointer; touch-action: manipulation;
+  font-family: inherit; font-size: 15px; font-weight: 500; color: var(--text); text-align: left;
+}
+.q-row svg {
+  width: 18px; height: 18px; flex: none; visibility: hidden;
+  fill: none; stroke: var(--amber); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+}
+.q-row.on svg { visibility: visible; }
+.q-row.on { font-weight: 650; }
+@media (hover: hover) and (pointer: fine) { .q-row:hover { background: rgba(var(--lift),.10); } }
+.q-row:active { background: rgba(var(--lift),.14); }
+.q-row:focus-visible { background: rgba(var(--lift),.12); outline: 2px solid color-mix(in srgb, var(--amber) 70%, transparent); }
+.q-soon { padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; color: var(--soft); }
+.q-soon i { display: block; height: 4px; border-radius: 2px; background: rgba(var(--lift),.14); position: relative; overflow: hidden; }
+.q-soon i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--amber); border-radius: 2px; }
+@media (prefers-reduced-motion: reduce) { .viewer-qmenu { animation: none; } }
 
 .viewer-btn {
   flex: none;

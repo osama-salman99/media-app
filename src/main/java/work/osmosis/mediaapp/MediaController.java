@@ -43,7 +43,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * The library itself: files on disk, grouped into named batches, served back byte-for-byte.
  *
- * <p>Nothing is resized, re-encoded or stripped. That is the entire point — a photo that has been
+ * <p>Nothing is resized, re-encoded or stripped (long videos get smaller copies beside them, see {@link Streams}). That is the entire point — a photo that has been
  * through a messaging app is a thumbnail wearing a photo's filename, and originals are the only
  * thing worth keeping.
  *
@@ -76,6 +76,9 @@ public class MediaController {
 
     private final Thumbnails thumbs;
 
+    /** Smaller copies of long videos, for slow connections (the original stays the first choice). */
+    private final Streams streams;
+
     /** Where a file being uploaded in slices grows until its last slice arrives. */
     private final Path parts;
 
@@ -90,8 +93,10 @@ public class MediaController {
 
     public MediaController(
             @Value("${app.media.dir:./media}") String dir,
-            @Value("${spring.servlet.multipart.location:}") String spoolDir)
+            @Value("${spring.servlet.multipart.location:}") String spoolDir,
+            Streams streams)
             throws IOException {
+        this.streams = streams;
         this.dir = Path.of(dir).toAbsolutePath().normalize();
         Files.createDirectories(this.dir);
         // Tomcat throws "uploadLocationInvalid" rather than creating a missing spool directory, and
@@ -448,6 +453,19 @@ public class MediaController {
             groups.add(g);
         }
         groups.sort(Comparator.comparing((Map<String, Object> g) -> (String) g.get("label")));
+        // Long videos say whether their smaller copies are ready (and which), so the player can offer them.
+        for (Map<String, Object> g : groups) {
+            String slug = (String) g.get("slug");
+            Path in = slug.isEmpty() ? dir : dir.resolve(slug);
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> files = (List<Map<String, Object>>) g.get("files");
+            for (Map<String, Object> f : files) {
+                String name = (String) f.get("name");
+                if (!Streams.isVideo(name)) continue;
+                Map<String, Object> s = streams.describe(in.resolve(name));
+                if (s != null) f.put("stream", s);
+            }
+        }
         return ResponseEntity.ok(Map.of("groups", groups));
     }
 
@@ -532,6 +550,24 @@ public class MediaController {
                     "attachment; filename=\"" + p.getFileName() + "\"");
         }
         return res.body(new FileSystemResource(p));
+    }
+
+    /**
+     * The smaller copies of a long video, as HLS: the list of sizes, each size's list of pieces, and the pieces.
+     * The key names the video's content, so a piece never changes once made: the phone may keep it.
+     */
+    @GetMapping({"/api/stream/{key}/{name}", "/api/stream/{key}/{level}/{name}"})
+    public ResponseEntity<Resource> stream(
+            @PathVariable String key,
+            @PathVariable(required = false) String level,
+            @PathVariable String name) {
+        Path f = streams.file(key, level, name);
+        if (f == null) return ResponseEntity.notFound().build();
+        boolean list = name.endsWith(".m3u8");
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_TYPE, list ? "application/vnd.apple.mpegurl" : "video/mp2t")
+                .header(HttpHeaders.CACHE_CONTROL, KEEP)
+                .body(new FileSystemResource(f));
     }
 
     /**

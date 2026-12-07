@@ -232,6 +232,12 @@
   <div class="viewer-bar">
     <span class="viewer-name" id="viewerName"></span>
     <span class="viewer-pos" id="viewerPos"></span>
+    <!-- A long video's size: the original, a smaller copy, or Auto (with what plays now). -->
+    <button type="button" class="viewer-q" id="viewerQ" aria-haspopup="menu" aria-expanded="false" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      <span id="viewerQText"></span><span class="viewer-q-now" id="viewerQNow" hidden></span>
+    </button>
+    <div class="viewer-qmenu" id="viewerQMenu" role="menu" aria-label="Video size" hidden></div>
     <button type="button" class="viewer-icon" id="viewerClose" aria-label="Close viewer" title="Close">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
