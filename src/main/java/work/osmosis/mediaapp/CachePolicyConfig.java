@@ -50,7 +50,7 @@ class CachePolicyConfig {
      * The page's own stylesheets and script, which it asks for with the release in the address, and its tab icon,
      * asked for the same way, so opening the app no longer fetches the icon again every time.
      */
-    private static final Set<String> VERSIONED = Set.of("/media.js", "/media.css", "/brand.css", "/favicon.svg", "/hls.light.min.js");
+    private static final Set<String> VERSIONED = Set.of("/media.js", "/media.css", "/brand.css", "/favicon.svg");
 
     /** Kept by the phone for a year, as the address changes with every release. */
     static final String KEEP = "private, max-age=31536000, immutable";

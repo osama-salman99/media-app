@@ -24,17 +24,6 @@ than a sub-page of another app.
   files and a Share button hands them to the share sheet together (up to 1 GB).
 - **The viewer opens on the thumbnail** at the original's size and swaps in the original once
   it has decoded.
-- **Long videos come in smaller sizes too.** A video of two minutes or more that is wider than
-  720p gets a 720p and a 480p copy (HLS, made once in the background by ffmpeg at the lowest
-  priority, in a systemd scope of its own capped at 900 MB and two cores; one copy of the app
-  makes them, holding `.streams/.lock`). They live in `.streams/<key>/`, the key being the
-  file's size and first megabyte, so a rename or move keeps them; copies whose video is gone
-  for good are removed. The viewer's size button offers the original (the default), 720p, 480p
-  and **Auto**, which plays the original and steps down to the copies when the film stops to
-  load (one stop over 2 s, or three in 30 s), then goes back up once the connection has room.
-  The choice is kept on the phone. The original is never touched.
-  `GET /api/stream/{key}/...` (`media:view`) serves the lists and pieces; the player is a
-  self-hosted hls.js 1.7.4 light build (`/hls.light.min.js`).
 - **Pictures are cached on the phone.** The page asks for thumbnails and files with
   `?v=<time>-<size>`; with that mark the answer is `private, max-age=31536000, immutable`
   (never at Cloudflare). Safe because a file at one address never changes: uploads never
