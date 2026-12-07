@@ -99,11 +99,15 @@ class Streams {
 
     @org.springframework.beans.factory.annotation.Autowired
     Streams(@Value("${app.media.dir:./media}") String dir, @Value("${app.streams.enabled:true}") boolean enabled) {
-        this(Path.of(dir).toAbsolutePath().normalize(), enabled);
+        this(Path.of(dir).toAbsolutePath().normalize(), enabled, KEEP_FREE);
     }
 
-    Streams(Path library, boolean enabled) {
+    /** How much disk must stay free after a set is made (the tests pass 0: a build's temporary disk is small). */
+    private final long keepFree;
+
+    Streams(Path library, boolean enabled, long keepFree) {
         this.library = library;
+        this.keepFree = keepFree;
         this.root = library.resolve(".streams");
         boolean ok = enabled && found("ffmpeg") && found("ffprobe");
         if (enabled && !ok) {
@@ -316,7 +320,7 @@ class Streams {
                 // Room: each rung at its ceiling plus the sound, for the whole length, and a margin.
                 long need = (long) (p.seconds() * rungs.stream().mapToLong(r -> r.maxKbps() + 160).sum() * 1000 / 8 * 1.1);
                 long free = Files.getFileStore(root).getUsableSpace();
-                if (free - need < KEEP_FREE) {
+                if (free - need < keepFree) {
                     log.info("not making copies of {}: {} MB needed, {} MB free", video.getFileName(), need >> 20, free >> 20);
                     failed.add(p.key());
                     return;

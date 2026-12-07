@@ -54,7 +54,7 @@ class StreamsTest {
     void aLongWideVideoGetsTwoSmallerCopiesAndTheyAreServed() throws Exception {
         assumeTrue(ffmpeg(), "ffmpeg is not installed here");
         Path video = film(library.resolve("films"), "Long film.mp4", 130, 1920, 800);
-        Streams streams = new Streams(library, true);
+        Streams streams = new Streams(library, true, 0);
         try {
             Map<String, Object> first = settled(streams, video);
             assertThat(first).isNotNull();
@@ -66,6 +66,7 @@ class StreamsTest {
             for (int i = 0; i < 240 && !"ready".equals(now.get("state")); i++) {
                 Thread.sleep(500);
                 now = streams.describe(video);
+                assertThat(now).as("copies of the film were given up (see the log)").isNotNull();
             }
             assertThat(now.get("state")).isEqualTo("ready");
             assertThat(now.get("levels")).isEqualTo(List.of("720p", "480p"));
@@ -98,7 +99,7 @@ class StreamsTest {
     @Test
     void shortOrSmallVideosPlayAsTheyAre() throws Exception {
         assumeTrue(ffmpeg(), "ffmpeg is not installed here");
-        Streams streams = new Streams(library, true);
+        Streams streams = new Streams(library, true, 0);
         try {
             Path clip = film(library.resolve("a"), "Clip.mp4", 20, 1920, 1080);
             Path small = film(library.resolve("b"), "Small.mp4", 130, 640, 360);
