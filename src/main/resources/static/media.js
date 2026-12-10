@@ -1,5 +1,5 @@
 /* ============================================================================
-   media.example.test — the whole client.
+   Media — the whole client.
 
    Three moving parts: a staging queue that holds chosen files until Upload is
    pressed, the library listing, and a full-screen viewer. No framework; the page
@@ -96,7 +96,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   /* Every call to the server. When the sign-in has run out, the login wall answers with a redirect to the
      sign-in page; followed, that ends in a refused cross-site request, which read as "Could not load" and
      wiped the library. Not followed, it is told apart and said, with a button that loads the page again
-     through the sign-in (as Transport and Cart do). */
+     through the sign-in. */
   var signedOut = false, leaving = false, loaded = false;
   var SIGNED_OUT = new Error('signed out');
   function api(path, opts) {
@@ -1006,7 +1006,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       document.body.appendChild(a); a.click(); a.remove();
       return;
     }
-    if (g.bytes > SHARE_MAX) { tell('Too large for the app. Open media.example.test in Safari to download it.', 'err'); return; }
+    if (g.bytes > SHARE_MAX) { tell('Too large for the app. Open ' + location.host + ' in the browser to download it.', 'err'); return; }
     var files = [], i = 0;
     (function next() {
       if (i === g.files.length) {
@@ -1488,7 +1488,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     }
   }
   var scrimOut = 0, shown = false;
-  // The sheet moves as every example.test sheet does (example.test/osmosis-sheet.js): it opens at thumb height,
+  // The sheet moves as the shared sheet script makes it (osmosis-sheet.js): it opens at thumb height,
   // a pull down at the top of its content lowers or closes it, and it glides on at the finger's speed. Without
   // that script it just slides up and down.
   function moves() {
@@ -2072,8 +2072,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     e.returnValue = '';
   });
 
-  // The launcher and the sign-in page pause their drifting light in a hidden tab;
-  // so does this one. Nothing should animate in a tab nobody is looking at.
+  // The drifting light pauses in a hidden tab. Nothing should animate in a tab nobody is looking at.
   // The home-screen app is not reloaded when it comes back from the background either (no pageshow), so
   // after more than half a minute away the listing is fetched again: files added from another device show.
   var hiddenAt = 0;

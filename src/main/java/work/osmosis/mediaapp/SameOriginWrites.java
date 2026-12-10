@@ -11,13 +11,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Only this site's own page may upload or delete. The login cookie covers every *.example.test site
+ * Only this site's own page may upload or delete. The login cookie covers every site under the parent domain
  * and /api/** carries no CSRF token, so without this a page on any sibling site could change the
  * media from the visitor's browser - and there is no backup to bring a deleted photo back. Browsers
  * mark the page's own fetches Sec-Fetch-Site: same-origin. An older browser that leaves that header
  * out still names the page it came from in Origin, so a foreign Origin is refused too; tools that
  * send neither header still pass.
- * Same rule as vps-health's sameOriginOnly and session-controller's do_POST.
  */
 @Component
 public class SameOriginWrites extends OncePerRequestFilter {

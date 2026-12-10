@@ -15,7 +15,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: [self-hosted, vps]
+    # GitHub's own runners unless the repo variable RUNS_ON names others, as a JSON list
+    # (a private repo out of free minutes can point it at its own runner).
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v7
 
@@ -81,12 +83,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Publish the jar's SHA-256 as an "<asset>.sha256" companion so a deployer
-          # can check the file it installs.
+          # Publish the jar's SHA-256 as an "<asset>.sha256" companion so a deployer can check
+          # the file it installs.
           sha256sum "${{ steps.art.outputs.jar }}" | awk '{print $1}' > "${{ steps.art.outputs.jar }}.sha256"
-          # The checksum goes out first and the jar after it: the release webhook then starts the
-          # deploy during the upload, installing the copy built on the VPS once it matches this
-          # checksum (Deploy, deployer/localartifact.go). The upload is retried on a blip.
+          # The checksum goes out first and the jar after it, so a deployer listening for releases
+          # can start while the jar uploads. The upload is retried on a blip.
           gh release create "${{ steps.art.outputs.tag }}" \
             "${{ steps.art.outputs.jar }}.sha256" \
             --title "${{ steps.art.outputs.tag }}" \

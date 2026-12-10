@@ -10,7 +10,10 @@
      code takes this answer (same options as its own call, so signing out still shows as a redirect). -->
 <script>try { window.__boot = fetch('/api/media', { credentials: 'same-origin', redirect: 'manual' }); window.__boot.catch(function () {}); } catch (e) {}</script>
 <!-- Opening from the home screen: the parts settle into place like iOS after unlocking; light mode fades up from dark. -->
-<script src="https://example.test/osmosis-start.js?2"></script>
+<!-- The shared scripts come from the site's main domain: this page's address without its first part
+     (app.example.org loads them from example.org). The page works without them. -->
+<script>window.osmosisRoot = 'https://' + location.hostname.replace(/^[^.]+\./, '');
+document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>');</script>
 <script>
 /* In its first frame as a home-screen app, iOS reports no status bar (a top safe area of 0) and then
    moves the whole page down by it. The page keeps the height this phone reported last time and uses
@@ -71,8 +74,7 @@
 </head>
 <body>
 
-<!-- The room's light. Same seven sources as the launcher, in media's own amber
-     and its two warm neighbours. -->
+<!-- The room's light: seven sources, in media's own colour and its two warm neighbours. -->
 <div class="field" id="field"></div>
 
 <div class="wrap">
@@ -222,11 +224,9 @@
      with its name, size and controls.
 
      ── The signature ──
-     On the launcher every tile holds a coloured light, and the colour says which
-     service it is. A library has no fixed colour: the pictures are the colour.
+     A library has no fixed colour: the pictures are the colour.
      So the photograph you are looking at is blown up, blurred and held behind
-     itself, and lights the room in its own colours while you look at it. Same
-     mechanic as the launcher, with the content supplying the hue. -->
+     itself, and lights the room in its own colours while you look at it. -->
 <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Viewer" hidden>
   <div class="viewer-glow" id="viewerGlow"></div>
   <div class="viewer-bar">
@@ -260,8 +260,8 @@
      running build, red if a newer one is live (stale cache). This page is dark
      whatever the operating system says, so the chip is too. -->
 <div id="osmosis-ver" title="">@OSMOSIS_VERSION@</div>
-<script src="https://example.test/osmosis-badge.js"></script>
-<script src="https://example.test/osmosis-fit.js" defer></script>
+<script>document.write('<script src="' + osmosisRoot + '/osmosis-badge.js"><\/script>');</script>
+<script>(function () { var s = document.createElement('script'); s.src = osmosisRoot + '/osmosis-fit.js'; s.defer = true; document.head.appendChild(s); })();</script>
 <!-- Shown while files are dragged over the page: where they will go. -->
 <div class="dropzone" id="dropzone" aria-hidden="true">
   <span class="dropzone-chip">
@@ -270,7 +270,7 @@
   </span>
 </div>
 
-<script src="https://example.test/osmosis-sheet.js" defer></script>
+<script>(function () { var s = document.createElement('script'); s.src = osmosisRoot + '/osmosis-sheet.js'; s.defer = true; document.head.appendChild(s); })();</script>
 
 <script src="/media.js?v=@OSMOSIS_VERSION@"></script>
 </body>

@@ -237,7 +237,7 @@ public class MediaController {
 
     /**
      * Relabels a group. Uploading under the wrong label is easy to do and was previously only
-     * fixable by hand on the VPS.
+     * fixable by hand on the server.
      *
      * <p>If the new label slugs to a group that already exists, the two are merged — same rule as
      * uploading twice under one label, so relabelling can never produce two groups that display the
@@ -380,7 +380,7 @@ public class MediaController {
     /**
      * A whole batch as one zip, to get its originals back out in one go. Written straight to the
      * response as it is read (no copy in memory or on disk), with no compression: photos and videos
-     * are compressed already, and the VPS's four cores have better things to do. Synchronous on
+     * are compressed already, and the server's cores have better things to do. Synchronous on
      * purpose, so a long download is not cut off by the async request timeout.
      */
     @GetMapping("/api/media/group/{slug}/zip")

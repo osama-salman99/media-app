@@ -5,11 +5,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * A private media library at media.example.test: originals in, originals out, nothing recompressed.
- *
- * <p>It began life as {@code home.example.test/photos}, a photo drop, and was
- * split out here because it is somewhere to keep files that messaging
- * apps would otherwise destroy.
+ * A private media library: originals in, originals out, nothing recompressed. Somewhere to keep
+ * files that messaging apps would otherwise destroy.
  *
  * <p>Every path is behind the shared SSO wall, which arrives via auth-core's auto-configuration
  * (default-deny; see {@code application.yml}). This app never checks a password itself.

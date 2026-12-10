@@ -1,12 +1,10 @@
 rootProject.name = 'media-app'
 
-// auth-core carries the shared SSO wall (SsoCookieAuthFilter + SsoSecurityConfig) used by the
-// whole fleet. Vendored as a git submodule so this repo builds standalone in CI. This used to be
-// crawler-core, which meant dragging in the whole crawler toolkit for a login — media-app is not
-// a crawler and imported none of it.
+// auth-core carries the shared SSO wall (SsoCookieAuthFilter + SsoSecurityConfig). Vendored as a
+// git submodule so this repo builds standalone in CI.
 include ':auth-core'
 
-// version-core owns the /version endpoint every service in the fleet serves, so the launcher
-// and the stale-cache check can ask any of them the same question. Vendored the same way, and
+// version-core owns the /version endpoint, so a start page and the stale-cache check can ask any
+// app the same question. Vendored the same way, and
 // declared here or the build stops at "Project with path ':version-core' could not be found".
 include ':version-core'

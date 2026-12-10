@@ -1,11 +1,11 @@
 server:
   port: 8240
-  # Sits behind Caddy on 127.0.0.1, same as every other service in the fleet.
+  # Sits behind a web server with TLS, on 127.0.0.1.
   address: 127.0.0.1
 
 management:
   server:
-    # Actuator on its own 127.0.0.1-only port, never proxied by Caddy. Deploy (the deployer) polls
+    # Actuator on its own 127.0.0.1-only port, never proxied. A deployer can poll
     # http://localhost:8241/actuator/health to decide rollback; on the main port it would be walled
     # by the SSO chain and a 302-to-login reads as healthy, which is how a broken deploy sticks.
     port: 8241
@@ -21,7 +21,7 @@ spring:
       # Uploads arrive as raw 16 MB slices (PUT /api/upload/{id}), never as a form, so a multipart
       # body has no business being large: Spring would still parse one eagerly before any handler
       # refuses it. The location stays off /tmp, which is a TMPFS here (RAM charged to this service).
-      # ${user.dir} is the systemd WorkingDirectory (/opt/media-app), on real disk; MediaController
+      # ${user.dir} is the service's working directory, on real disk; MediaController
       # creates it at startup and keeps the slices of unfinished uploads in its parts/ folder.
       max-file-size: 1MB
       max-request-size: 1MB
@@ -44,9 +44,7 @@ osmosis:
     csrf-ignore-patterns: /api/**
 
 app:
-  admin:
-    username: ${ADMIN_USERNAME:owner}
   media:
-    # Relative to the service working directory (/opt/media-app), so uploads survive a redeploy —
-    # the deployer only swaps the jar.
+    # Relative to the service's working directory, so uploads survive a redeploy that only swaps
+    # the jar (MEDIA_DIR).
     dir: ${MEDIA_DIR:./media}

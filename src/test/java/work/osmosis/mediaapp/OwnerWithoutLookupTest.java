@@ -21,7 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * The owner's cookie (the contract's v1 vector) opens everything, uploads and deletes included, with
- * osmosis-auth unreachable: the lookup URL points at a port nothing answers on. A guest, who does need
+ * the sign-in service unreachable: the lookup URL points at a port nothing answers on. A guest, who does need
  * the lookup, then holds nothing.
  */
 @SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY, "management.server.port=0",

@@ -1,11 +1,9 @@
 # media-app
 
-Private media library at **https://media.example.test** — upload photos, video, and documents
+Private media library at `media.<your domain>` — upload photos, video, and documents
 from a phone, keep them as **originals** (nothing is resized or re-encoded), and browse them
 grouped into named batches.
 
-Extracted from home-app's `/photos` page in Aug 2026 so the library is its own service rather
-than a sub-page of another app.
 
 ## Behaviour worth knowing
 
@@ -35,7 +33,7 @@ than a sub-page of another app.
   since, never over it. The trash empties itself after 7 days (checked at start-up and on every
   delete), so a delete frees its disk space a week later.
 - **Everything is behind the osmosis SSO wall.** `osmosis.auth.public-paths` is empty, so
-  auth-core's default-DENY chain walls every route; only its fleet-wide exemptions
+  auth-core's default-DENY chain walls every route; only its shared exemptions
   (`/version`, `/actuator/**`, the icons) answer unauthenticated. The wall comes from
   **auth-core** alone — media-app is not a crawler and no longer vendors crawler-core.
 - **Who may do what.** `media:view` browses the library and opens files; `media:edit` uploads,
@@ -56,8 +54,8 @@ than a sub-page of another app.
 ## Layout
 
 ```
-/opt/media-app/media/<batch-slug>/<file>   # the library on the VPS
-/opt/media-app/upload-tmp/parts/           # files still arriving in slices; on disk, NOT /tmp
+<working dir>/media/<batch-slug>/<file>   # the library (MEDIA_DIR)
+<working dir>/upload-tmp/parts/           # files still arriving in slices; on disk, NOT /tmp
                                            # (tmpfs is charged to the cgroup and OOM-kills the
                                            # service); left-overs go after a day
 ```
@@ -66,8 +64,8 @@ than a sub-page of another app.
 
 | | |
 |---|---|
-| app | 8240 (127.0.0.1, Caddy reverse-proxies `media.example.test`) |
-| actuator | 8241 (127.0.0.1 only, never proxied — gives the deployer a real health signal) |
+| app | 8240 (127.0.0.1, behind a web server with TLS) |
+| actuator | 8241 (127.0.0.1 only, never proxied — a real health signal for a deployer) |
 | second copy | 8245 and 8246, used while a deploy switches copies so the page never goes down |
 
 ## Build
@@ -77,4 +75,5 @@ git submodule update --init --recursive   # auth-core
 ./gradlew clean build --parallel
 ```
 
-Push to `master` → GitHub Actions builds a release → Deploy (deploy.example.test) installs it.
+Push to `master` → GitHub Actions builds a release. Settings: `BASE_DOMAIN`, `ADMIN_USERNAME` and
+`SSO_SIGNING_KEY` for the sign-in, `MEDIA_DIR` for the library.

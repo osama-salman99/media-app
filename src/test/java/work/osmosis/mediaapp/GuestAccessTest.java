@@ -31,7 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
 
 /**
- * Signed-in people who are not the owner hold what osmosis-auth (faked here) says: media:view browses
+ * Signed-in people who are not the owner hold what the sign-in service (faked here) says: media:view browses
  * and opens files but cannot upload, rename or delete; a lights-only guest gets the "no access" page,
  * never the login.
  */

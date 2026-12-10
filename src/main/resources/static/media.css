@@ -1,16 +1,12 @@
 /* ============================================================================
-   media.example.test
+   Media
 
    ── Atmosphere ─────────────────────────────────────────────────────────────
-   The launcher at example.test is a field of coloured light with glass tiles
-   floating on it, one light per service; the sign-in page is the same room with
-   one tile on it. This is what you get to after both, so it is that room again —
-   same night, same Manrope, same glass — laid out to be worked in rather than
-   looked at.
+   A field of coloured light with glass floating on it — night, Manrope, glass —
+   laid out to be worked in rather than looked at.
 
-   The launcher gives every service a colour and this one's is amber, so the
-   field here is a warm family: its Almanac red-orange, that amber, and a gold of
-   this page's own. What makes a field read as light rather than as a wash is
+   The field here is a warm family: a red-orange, the app's own colour, and a
+   third hue of this page's own. What makes a field read as light rather than as a wash is
    the hue spread between neighbours, so the three are cycled and no two adjacent
    pools share a hue — three ambers would collapse into flat orange.
 
@@ -26,10 +22,10 @@
   --soft:  #A79FBC;
 
   --amber: var(--brand);   /* media's colour, from brand.css (its icon's pastel lilac) — the only lit hue here */
-  --ember: #FF5A3C;   /* launcher's Almanac; the warm neighbour, and what destroys */
+  --ember: #FF5A3C;   /* the warm neighbour, and what destroys */
   --ember-ink: var(--ember);   /* the red as text: darker in light mode so it reads at 4.5:1 */
   --gold:  #F28CFF;   /* this page's own third hue, a pink-lilac beside the violet, so the field is a family */
-  --live:  #55C157;   /* launcher's Home green — a finished upload */
+  --live:  #55C157;   /* green — a finished upload */
   --deep:  var(--brand-deep);   /* the dark the colour is mixed into for solid fills */
 
   /* Glass and the lines and faint fills on it: white light on the night, ink on
@@ -206,8 +202,7 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   backdrop-filter: blur(18px) saturate(160%);
   transition: border-color 320ms ease, background 320ms ease;
 }
-/* Its own light, held behind the glass, the way each launcher tile carries its
-   service's colour. */
+/* Its own light, held behind the glass. */
 .panel::before {
   content: ''; position: absolute; z-index: -1; inset: -40%;
   background: radial-gradient(50% 50% at 30% 110%, var(--amber) 0%, transparent 68%);
@@ -691,7 +686,7 @@ body.dragging .dropzone { opacity: 1; visibility: visible; transition: opacity 1
 .pick-move:not(:disabled):active, .mover-go:active { filter: brightness(.9); transition-duration: 60ms; }
 
 /* The move panel: a sheet from the bottom on a phone, a card in the middle on a big screen
-   (example.test/osmosis-sheet.js). Over the viewer when it was opened from there. */
+   (the shared osmosis-sheet.js). Over the viewer when it was opened from there. */
 .panel.mover {
   position: fixed; z-index: 6; left: 0; right: 0; bottom: 0;
   display: flex; flex-direction: column;
@@ -1314,7 +1309,7 @@ html { --z: 1; }   /* not :root, which would outrank the html rules below that s
   html #osmosis-ver { bottom: calc(24px + 100% - 100vh / var(--z)); }
 }
 
-/* Big monitors and TVs: the page grows as a whole to fill the screen. */
+/* Big monitors and TVs: the page grows as a whole to fill the screen . */
 @media (min-width: 1800px) and (min-height: 1000px) { html { zoom: 1.25; --z: 1.25; } }
 @media (min-width: 2160px) and (min-height: 1200px) { html { zoom: 1.5; --z: 1.5; } }
 @media (min-width: 2520px) and (min-height: 1400px) { html { zoom: 1.75; --z: 1.75; } }

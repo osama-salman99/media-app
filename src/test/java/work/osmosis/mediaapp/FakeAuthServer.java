@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * A stand-in for osmosis-auth's loopback {@code GET /api/me} (copied from auth-core's own test support):
+ * A stand-in for the sign-in service's loopback {@code GET /api/me} (copied from auth-core's own test support):
  * it reads the user out of the forwarded {@code osmosis_sso} cookie without checking it and answers what
  * the test granted that user. Anyone not granted gets the real service's 401.
  */

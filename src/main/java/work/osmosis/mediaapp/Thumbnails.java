@@ -54,7 +54,7 @@ final class Thumbnails {
 
     /**
      * Decoding is the expensive part — a full-frame photo is tens of megabytes of heap while it is
-     * being scaled, and this VPS is memory-tight. Two at a time keeps a first page load quick
+     * being scaled, and a small server is memory-tight. Two at a time keeps a first page load quick
      * without letting a hundred-file batch decode a hundred photographs at once.
      */
     private static final Semaphore DECODERS = new Semaphore(2);
