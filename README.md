@@ -75,5 +75,5 @@ git submodule update --init --recursive   # auth-core
 ./gradlew clean build --parallel
 ```
 
-Push to `master` → GitHub Actions builds a release. Settings: `BASE_DOMAIN`, `ADMIN_USERNAME` and
+Push to `master` → GitHub Actions builds a release. Settings: `BASE_DOMAIN` and
 `SSO_SIGNING_KEY` for the sign-in, `MEDIA_DIR` for the library.
