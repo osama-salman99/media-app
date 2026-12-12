@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Duration;
@@ -194,6 +195,7 @@ public class MediaController {
         String display = (batch == null || batch.isBlank()) ? UNLABELLED_NAME : batch.trim();
         String slug = slug(display);
         Path group = dir.resolve(slug);
+        if (Files.isSymbolicLink(group)) return ResponseEntity.badRequest().body(Map.of("error", "bad batch"));
         Files.createDirectories(group);
         // First upload under a batch name owns its spelling; later ones merge into it silently.
         Path labelFile = group.resolve(LABEL_FILE);
@@ -254,6 +256,7 @@ public class MediaController {
         String target = slug(display);
 
         Path to = dir.resolve(target);
+        if (Files.isSymbolicLink(to)) return ResponseEntity.badRequest().body(Map.of("error", "bad label"));
         boolean merged = false;
         if (!to.equals(from)) {
             if (Files.exists(to)) {
@@ -389,7 +392,7 @@ public class MediaController {
         List<Path> files = new ArrayList<>();
         if (group != null && Files.isDirectory(group)) {
             try (var s = Files.list(group)) {
-                s.filter(Files::isRegularFile)
+                s.filter(p -> Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS))
                         .filter(p -> !p.getFileName().toString().startsWith("."))
                         .sorted(Comparator.comparing(p -> p.getFileName().toString()))
                         .forEach(files::add);
@@ -415,11 +418,14 @@ public class MediaController {
         log.info("zipped group {} ({} files)", slug, files.size());
     }
 
-    /** Resolves a group directory, refusing anything that is not a direct child of the library. */
+    /**
+     * Resolves a group directory, refusing anything that is not a direct child of the library. A link
+     * is refused too: it could point anywhere on the server, and nothing the app makes is one.
+     */
     private Path groupDir(String slug) {
         if (slug == null || slug.isBlank() || slug.startsWith(".")) return null;
         Path p = dir.resolve(slug).normalize();
-        return p.startsWith(dir) && dir.equals(p.getParent()) ? p : null;
+        return p.startsWith(dir) && dir.equals(p.getParent()) && !Files.isSymbolicLink(p) ? p : null;
     }
 
     /** Groups, each with its files. Drives both the library view and the label hint. */
@@ -429,7 +435,7 @@ public class MediaController {
         try (var s = Files.list(dir)) {
             for (Path p : s.sorted().toList()) {
                 // .thumbs holds derived data, not someone's files.
-                if (Files.isDirectory(p) && !p.getFileName().toString().startsWith(".")) {
+                if (Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS) && !p.getFileName().toString().startsWith(".")) {
                     Map<String, Object> g = describe(p, p.getFileName().toString());
                     if (g != null) groups.add(g);
                 }
@@ -476,7 +482,7 @@ public class MediaController {
     private static List<Map<String, Object>> filesIn(Path d) throws IOException {
         try (var s = Files.list(d)) {
             List<Map<String, Object>> out = new ArrayList<>();
-            s.filter(Files::isRegularFile)
+            s.filter(p -> Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS))
                     .filter(p -> !p.getFileName().toString().startsWith("."))
                     .sorted(Comparator.comparing(p -> p.getFileName().toString()))
                     .forEach(p -> {
@@ -713,8 +719,9 @@ public class MediaController {
 
     /**
      * Guards against a name that walks out of the library (../, absolute paths, a nested path). Both
-     * segments are re-sanitised on the way in rather than trusted from the URL. Returns null rather
-     * than throwing so callers answer 404 to anything that tries.
+     * segments are re-sanitised on the way in rather than trusted from the URL. A link, as the batch
+     * folder or the file, is refused as well, since it could lead to any file on the server. Returns
+     * null rather than throwing so callers answer 404 to anything that tries.
      */
     private Path resolveInsideDir(String slug, String name) {
         // Dotfiles are bookkeeping (.label holds the display spelling): hidden from the listing, so
@@ -725,10 +732,10 @@ public class MediaController {
             // Dot folders (.trash, .thumbs, .spool) are the library's own bookkeeping, not batches.
             if (slug.startsWith(".")) return null;
             base = dir.resolve(slug).normalize();
-            if (!base.startsWith(dir) || !base.getParent().equals(dir)) return null;
+            if (!base.startsWith(dir) || !base.getParent().equals(dir) || Files.isSymbolicLink(base)) return null;
         }
         Path p = base.resolve(name).normalize();
-        return p.startsWith(base) && p.getParent().equals(base) ? p : null;
+        return p.startsWith(base) && p.getParent().equals(base) && !Files.isSymbolicLink(p) ? p : null;
     }
 
     /** Keeps the original stem so the file is still recognisable, minus anything path-shaped. */
