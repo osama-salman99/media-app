@@ -41,14 +41,14 @@ class OwnerWithoutLookupTest {
 
     @Test
     void theOwnerUploadsOpensAndDeletesWithTheLookupDown() throws Exception {
-        mvc.perform(put("/api/upload/0123456789abcdef0001").param("offset", "0").param("size", "5")
+        mvc.perform(put("/api/upload/0123456789abcdef0001").header("Sec-Fetch-Site", "same-origin").param("offset", "0").param("size", "5")
                         .header("X-File-Name", "owner.txt").header("X-Batch", "owner-lookup-down")
                         .contentType(MediaType.APPLICATION_OCTET_STREAM)
                         .content("hello".getBytes(StandardCharsets.UTF_8)).cookie(TestCookies.owner()))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/media/owner-lookup-down/owner.txt").cookie(TestCookies.owner()))
                 .andExpect(status().isOk()).andExpect(content().string("hello"));
-        mvc.perform(delete("/api/media/owner-lookup-down/owner.txt").cookie(TestCookies.owner()))
+        mvc.perform(delete("/api/media/owner-lookup-down/owner.txt").header("Sec-Fetch-Site", "same-origin").cookie(TestCookies.owner()))
                 .andExpect(status().isOk());
     }
 

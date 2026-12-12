@@ -40,7 +40,7 @@ class SlicedUploadTest {
     }
 
     MockHttpServletRequestBuilder slice(String id, long offset, long size, String body, String name, String batch) {
-        MockHttpServletRequestBuilder b = put("/api/upload/" + id).param("offset", String.valueOf(offset))
+        MockHttpServletRequestBuilder b = put("/api/upload/" + id).header("Sec-Fetch-Site", "same-origin").param("offset", String.valueOf(offset))
                 .param("size", String.valueOf(size)).header("X-File-Name", name)
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .content(body.getBytes(StandardCharsets.UTF_8)).cookie(TestCookies.owner());

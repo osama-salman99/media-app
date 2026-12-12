@@ -55,18 +55,18 @@ class TrashTest {
     @Test
     void aDeletedFileComesBackOnUndo() throws Exception {
         batch("one", "One", "a.jpg", "b.jpg");
-        String undo = undoOf(mvc.perform(delete("/api/media/one/a.jpg").cookie(TestCookies.owner()))
+        String undo = undoOf(mvc.perform(delete("/api/media/one/a.jpg").header("Sec-Fetch-Site", "same-origin").cookie(TestCookies.owner()))
                 .andExpect(status().isOk()));
         assertThat(LIB.resolve("one/a.jpg")).doesNotExist();
         mvc.perform(get("/api/media").cookie(TestCookies.owner()))
                 .andExpect(jsonPath("$.groups[?(@.slug=='one')].files[*]", hasSize(1)))
                 // the trash is not a batch
                 .andExpect(jsonPath("$.groups[?(@.slug=='.trash')]", hasSize(0)));
-        mvc.perform(post("/api/trash/" + undo + "/restore").cookie(TestCookies.owner()))
+        mvc.perform(post("/api/trash/" + undo + "/restore").header("Sec-Fetch-Site", "same-origin").cookie(TestCookies.owner()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.restored").value(1));
         assertThat(LIB.resolve("one/a.jpg")).hasContent("bytes of a.jpg");
         // Undo twice does nothing more.
-        mvc.perform(post("/api/trash/" + undo + "/restore").cookie(TestCookies.owner()))
+        mvc.perform(post("/api/trash/" + undo + "/restore").header("Sec-Fetch-Site", "same-origin").cookie(TestCookies.owner()))
                 .andExpect(status().isNotFound());
     }
 
@@ -75,17 +75,17 @@ class TrashTest {
         Files.createDirectories(LIB.resolve(".trash"));
         Files.writeString(LIB.resolve(".trash/note.txt"), "bookkeeping");
         mvc.perform(get("/api/media/.trash/note.txt").cookie(TestCookies.owner())).andExpect(status().isNotFound());
-        mvc.perform(delete("/api/media/.trash/note.txt").cookie(TestCookies.owner())).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/media/.trash/note.txt").header("Sec-Fetch-Site", "same-origin").cookie(TestCookies.owner())).andExpect(status().isNotFound());
         assertThat(LIB.resolve(".trash/note.txt")).hasContent("bookkeeping");
     }
 
     @Test
     void aDeletedBatchComesBackWithItsName() throws Exception {
         batch("trip", "Café visit", "1.jpg", "2.jpg", "3.mp4");
-        String undo = undoOf(mvc.perform(delete("/api/media/group/trip").cookie(TestCookies.owner()))
+        String undo = undoOf(mvc.perform(delete("/api/media/group/trip").header("Sec-Fetch-Site", "same-origin").cookie(TestCookies.owner()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.deleted").value(3)));
         assertThat(LIB.resolve("trip")).doesNotExist();
-        mvc.perform(post("/api/trash/" + undo + "/restore").cookie(TestCookies.owner()))
+        mvc.perform(post("/api/trash/" + undo + "/restore").header("Sec-Fetch-Site", "same-origin").cookie(TestCookies.owner()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.restored").value(3));
         assertThat(LIB.resolve("trip/.label")).hasContent("Café visit");
         assertThat(LIB.resolve("trip/3.mp4")).hasContent("bytes of 3.mp4");
@@ -94,9 +94,9 @@ class TrashTest {
     @Test
     void undoNeverOverwritesAFileUploadedSince() throws Exception {
         batch("again", "Again", "x.jpg");
-        String undo = undoOf(mvc.perform(delete("/api/media/again/x.jpg").cookie(TestCookies.owner())));
+        String undo = undoOf(mvc.perform(delete("/api/media/again/x.jpg").header("Sec-Fetch-Site", "same-origin").cookie(TestCookies.owner())));
         Files.writeString(LIB.resolve("again/x.jpg"), "a newer x");
-        mvc.perform(post("/api/trash/" + undo + "/restore").cookie(TestCookies.owner())).andExpect(status().isOk());
+        mvc.perform(post("/api/trash/" + undo + "/restore").header("Sec-Fetch-Site", "same-origin").cookie(TestCookies.owner())).andExpect(status().isOk());
         assertThat(LIB.resolve("again/x.jpg")).hasContent("a newer x");
         try (var s = Files.list(LIB.resolve("again"))) {
             assertThat(s.filter(p -> !p.getFileName().toString().startsWith(".")).count()).isEqualTo(2);
@@ -107,9 +107,9 @@ class TrashTest {
     void recentlyDeletedListsWhatCanComeBackNewestFirst() throws Exception {
         batch("keep", "Keep", "k1.jpg", "k2.jpg");
         batch("gone", "Gone for now", "g1.jpg", "g2.jpg", "g3.jpg");
-        String one = undoOf(mvc.perform(delete("/api/media/keep/k1.jpg").cookie(TestCookies.owner())));
+        String one = undoOf(mvc.perform(delete("/api/media/keep/k1.jpg").header("Sec-Fetch-Site", "same-origin").cookie(TestCookies.owner())));
         Thread.sleep(20);
-        String all = undoOf(mvc.perform(delete("/api/media/group/gone").cookie(TestCookies.owner())));
+        String all = undoOf(mvc.perform(delete("/api/media/group/gone").header("Sec-Fetch-Site", "same-origin").cookie(TestCookies.owner())));
         Files.setLastModifiedTime(LIB.resolve(".trash").resolve(one).resolve(".slug"),
                 FileTime.from(Instant.now().minus(Duration.ofDays(1))));
         mvc.perform(get("/api/trash").cookie(TestCookies.owner()))
@@ -120,27 +120,27 @@ class TrashTest {
                 .andExpect(jsonPath("$.entries[?(@.id=='" + one + "')].first").value("k1.jpg"));
         String body = mvc.perform(get("/api/trash").cookie(TestCookies.owner())).andReturn().getResponse().getContentAsString();
         assertThat(body.indexOf(all)).isLessThan(body.indexOf(one));
-        mvc.perform(post("/api/trash/" + all + "/restore").cookie(TestCookies.owner())).andExpect(status().isOk());
+        mvc.perform(post("/api/trash/" + all + "/restore").header("Sec-Fetch-Site", "same-origin").cookie(TestCookies.owner())).andExpect(status().isOk());
         mvc.perform(get("/api/trash").cookie(TestCookies.owner()))
                 .andExpect(jsonPath("$.entries[?(@.id=='" + all + "')]", hasSize(0)));
     }
 
     @Test
     void anUndoIdNeverNamesAPath() throws Exception {
-        mvc.perform(post("/api/trash/..%2F..%2Fetc/restore").cookie(TestCookies.owner()))
+        mvc.perform(post("/api/trash/..%2F..%2Fetc/restore").header("Sec-Fetch-Site", "same-origin").cookie(TestCookies.owner()))
                 .andExpect(status().is4xxClientError());
     }
 
     @Test
     void theTrashEmptiesItselfAfterAWeek() throws Exception {
         batch("old", "Old", "o.jpg");
-        String undo = undoOf(mvc.perform(delete("/api/media/old/o.jpg").cookie(TestCookies.owner())));
+        String undo = undoOf(mvc.perform(delete("/api/media/old/o.jpg").header("Sec-Fetch-Site", "same-origin").cookie(TestCookies.owner())));
         Path entry = LIB.resolve(".trash").resolve(undo);
         Files.setLastModifiedTime(entry.resolve(".slug"),
                 FileTime.from(Instant.now().minus(MediaController.TRASH_KEEP).minus(Duration.ofHours(1))));
         controller.sweepTrash();
         assertThat(entry).doesNotExist();
-        mvc.perform(post("/api/trash/" + undo + "/restore").cookie(TestCookies.owner()))
+        mvc.perform(post("/api/trash/" + undo + "/restore").header("Sec-Fetch-Site", "same-origin").cookie(TestCookies.owner()))
                 .andExpect(status().isNotFound());
     }
 }

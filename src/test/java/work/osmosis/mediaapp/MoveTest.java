@@ -41,7 +41,7 @@ class MoveTest {
     }
 
     ResultActions move(String json) throws Exception {
-        return mvc.perform(post("/api/media/move").cookie(TestCookies.owner())
+        return mvc.perform(post("/api/media/move").header("Sec-Fetch-Site", "same-origin").cookie(TestCookies.owner())
                 .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 

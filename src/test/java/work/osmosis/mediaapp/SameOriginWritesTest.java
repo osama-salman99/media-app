@@ -46,15 +46,23 @@ class SameOriginWritesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"same-origin", ""})
-    void theMediaPageItselfAndToolsStillReachTheApp(String site) throws Exception {
-        MockHttpServletRequestBuilder up = upload(), rm = remove();
-        if (!site.isEmpty()) {
-            up.header("Sec-Fetch-Site", site);
-            rm.header("Sec-Fetch-Site", site);
-        }
+    @ValueSource(strings = {"same-origin"})
+    void theMediaPageItselfStillReachesTheApp(String site) throws Exception {
+        MockHttpServletRequestBuilder up = upload().header("Sec-Fetch-Site", site),
+                rm = remove().header("Sec-Fetch-Site", site);
         assertThat(mvc.perform(up).andReturn().getResponse().getStatus()).isNotIn(401, 403);
         assertThat(mvc.perform(rm).andReturn().getResponse().getStatus()).isNotIn(401, 403);
+    }
+
+    @Test
+    void aChangeThatNamesNoPageAtAllIsRefused() throws Exception {
+        mvc.perform(upload()).andExpect(status().isForbidden());
+        mvc.perform(remove()).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void readingWithoutEitherHeaderStillWorks() throws Exception {
+        mvc.perform(get("/api/media").cookie(signedIn)).andExpect(status().isOk());
     }
 
     @ParameterizedTest
