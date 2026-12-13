@@ -22,11 +22,11 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** A delete waits a week in a hidden trash, so the page's Undo can put it back where it was. */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY, "management.server.port=0",
-        "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me", "MEDIA_DIR=build/test-media-trash",
+@SpringBootTest(properties = {"management.server.port=0",
+        "MEDIA_DIR=build/test-media-trash",
         "spring.servlet.multipart.location=build/test-spool-trash"})
 @AutoConfigureMockMvc
-class TrashTest {
+class TrashTest extends WithSignInService {
 
     static final Path LIB = Path.of("build/test-media-trash");
 

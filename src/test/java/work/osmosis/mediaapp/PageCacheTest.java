@@ -18,11 +18,11 @@ import org.springframework.test.web.servlet.MockMvc;
  * Its stylesheets and script are kept by the phone only when asked for with the release in the address;
  * without it, and the API, keep no-store. Same settings as {@link PictureCacheTest}, so the app starts once.
  */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY, "management.server.port=0",
-        "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me", "MEDIA_DIR=build/test-media-cache",
+@SpringBootTest(properties = {"management.server.port=0",
+        "MEDIA_DIR=build/test-media-cache",
         "spring.servlet.multipart.location=build/test-spool-cache"})
 @AutoConfigureMockMvc
-class PageCacheTest {
+class PageCacheTest extends WithSignInService {
 
     @Autowired
     MockMvc mvc;

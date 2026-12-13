@@ -35,9 +35,13 @@ final class TestCookies {
         return new Cookie("osmosis_sso", ALICE_V2);
     }
 
+    static long inAnHour() {
+        return Instant.now().getEpochSecond() + 3600;
+    }
+
     /** A v2 cookie for {@code user}, valid for an hour. */
     static Cookie guest(String user) {
-        long exp = Instant.now().getEpochSecond() + 3600;
+        long exp = inAnHour();
         byte[] k2 = hmac(KEY.getBytes(StandardCharsets.UTF_8), "osmosis-sso-users-v2");
         String raw = user + ":" + exp + ":" + HexFormat.of().formatHex(hmac(k2, user + ":" + exp));
         return new Cookie("osmosis_sso", Base64.getUrlEncoder().encodeToString(raw.getBytes(StandardCharsets.UTF_8)));

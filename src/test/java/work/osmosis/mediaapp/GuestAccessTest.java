@@ -35,7 +35,7 @@ import org.springframework.test.web.servlet.RequestBuilder;
  * and opens files but cannot upload, rename or delete; a lights-only guest gets the "no access" page,
  * never the login.
  */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY, "management.server.port=0",
+@SpringBootTest(properties = {"management.server.port=0",
         "MEDIA_DIR=build/test-media-guests", "spring.servlet.multipart.location=build"})
 @AutoConfigureMockMvc
 class GuestAccessTest {

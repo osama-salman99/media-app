@@ -23,11 +23,11 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** A link inside the library never leads the app to a file outside it: not to show, zip, list or write. */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY, "management.server.port=0",
-        "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me", "MEDIA_DIR=build/test-media-links",
+@SpringBootTest(properties = {"management.server.port=0",
+        "MEDIA_DIR=build/test-media-links",
         "spring.servlet.multipart.location=build/test-spool-links"})
 @AutoConfigureMockMvc
-class LinkTest {
+class LinkTest extends WithSignInService {
 
     static final Path LIB = Path.of("build/test-media-links");
     static final Path OUTSIDE = Path.of("build/test-outside-links").toAbsolutePath();

@@ -18,11 +18,11 @@ import org.springframework.test.web.servlet.MockMvc;
  * Pictures the page asks for with their version mark may stay on the phone for good, but only in the
  * phone's own cache; without the mark the old never-keep answer stands.
  */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY, "management.server.port=0",
-        "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me", "MEDIA_DIR=build/test-media-cache",
+@SpringBootTest(properties = {"management.server.port=0",
+        "MEDIA_DIR=build/test-media-cache",
         "spring.servlet.multipart.location=build/test-spool-cache"})
 @AutoConfigureMockMvc
-class PictureCacheTest {
+class PictureCacheTest extends WithSignInService {
 
     static final Path LIB = Path.of("build/test-media-cache");
 

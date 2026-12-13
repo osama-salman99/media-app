@@ -21,11 +21,11 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Download all: a batch comes back as one zip holding exactly its files, byte for byte. */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY, "management.server.port=0",
-        "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me", "MEDIA_DIR=build/test-media-zip",
+@SpringBootTest(properties = {"management.server.port=0",
+        "MEDIA_DIR=build/test-media-zip",
         "spring.servlet.multipart.location=build/test-spool-zip"})
 @AutoConfigureMockMvc
-class ZipTest {
+class ZipTest extends WithSignInService {
 
     static final Path LIB = Path.of("build/test-media-zip");
 

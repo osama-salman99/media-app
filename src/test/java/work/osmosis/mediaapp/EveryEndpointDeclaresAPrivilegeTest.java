@@ -21,10 +21,10 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  * Walks every handler the app registers: each says who may use it, and says what this table expects, so
  * a route cannot quietly become public or change privilege. A new endpoint must be added here.
  */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY, "management.server.port=0",
-        "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me", "MEDIA_DIR=build/test-media",
+@SpringBootTest(properties = {"management.server.port=0",
+        "MEDIA_DIR=build/test-media",
         "spring.servlet.multipart.location=build"})
-class EveryEndpointDeclaresAPrivilegeTest {
+class EveryEndpointDeclaresAPrivilegeTest extends WithSignInService {
 
     static final Map<String, String> EXPECTED = Map.ofEntries(
             Map.entry("GET /", "media:*"),

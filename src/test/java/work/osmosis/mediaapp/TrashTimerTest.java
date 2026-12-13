@@ -12,10 +12,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 /** A week-old delete goes for good on its own, even when nobody deletes or opens the trash. */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY, "management.server.port=0",
-        "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me", "MEDIA_DIR=build/test-media-trash-timer",
+@SpringBootTest(properties = {"management.server.port=0",
+        "MEDIA_DIR=build/test-media-trash-timer",
         "spring.servlet.multipart.location=build/test-spool-trash-timer", "app.media.trash-sweep=PT0.2S"})
-class TrashTimerTest {
+class TrashTimerTest extends WithSignInService {
 
     static final Path LIB = Path.of("build/test-media-trash-timer");
 

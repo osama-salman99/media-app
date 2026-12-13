@@ -13,11 +13,11 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Without the login: the photographs and the page go to the login, the home-screen files stay public. */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY, "management.server.port=0",
-        "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me", "MEDIA_DIR=build/test-media",
+@SpringBootTest(properties = {"management.server.port=0",
+        "MEDIA_DIR=build/test-media",
         "spring.servlet.multipart.location=build"})
 @AutoConfigureMockMvc
-class LoginWallTest {
+class LoginWallTest extends WithSignInService {
 
     @Autowired
     MockMvc mvc;

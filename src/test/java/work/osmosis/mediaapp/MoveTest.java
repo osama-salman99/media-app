@@ -17,11 +17,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 /** Some files of a batch can be moved into another one, new or existing, and moved back. */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY, "management.server.port=0",
-        "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me", "MEDIA_DIR=build/test-media-move",
+@SpringBootTest(properties = {"management.server.port=0",
+        "MEDIA_DIR=build/test-media-move",
         "spring.servlet.multipart.location=build/test-spool-move"})
 @AutoConfigureMockMvc
-class MoveTest {
+class MoveTest extends WithSignInService {
 
     static final Path LIB = Path.of("build/test-media-move");
 

@@ -22,11 +22,11 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * Files arrive in slices so no request passes Cloudflare's 100 MB cap: each slice must start where
  * the held part ends, the last one moves the file into its batch, and nothing is ever overwritten.
  */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + TestCookies.KEY, "management.server.port=0",
-        "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me", "MEDIA_DIR=build/test-media-sliced",
+@SpringBootTest(properties = {"management.server.port=0",
+        "MEDIA_DIR=build/test-media-sliced",
         "spring.servlet.multipart.location=build/test-spool-sliced"})
 @AutoConfigureMockMvc
-class SlicedUploadTest {
+class SlicedUploadTest extends WithSignInService {
 
     static final Path LIB = Path.of("build/test-media-sliced");
 
