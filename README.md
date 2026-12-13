@@ -4,6 +4,19 @@ Private media library at `media.<your domain>` — upload photos, video, and doc
 from a phone, keep them as **originals** (nothing is resized or re-encoded), and browse them
 grouped into named batches.
 
+## What it does
+
+- Uploads photos, videos and documents from a phone in resumable slices, as untouched originals.
+- Groups them into named batches and shows them as a picture grid, with a full-screen viewer.
+- Downloads a whole batch at once, or hands it to the phone's share sheet.
+- Deletes go to a trash with Undo for 7 days.
+
+## How it works
+
+A Spring Boot service (Java 25) with a plain web page. There is no database: the library is a folder of
+batch folders on disk. Thumbnails are made by the app itself (Java's own image decoding for photos, PDFBox
+for a PDF's first page) and cached in a hidden `.thumbs` folder that is safe to delete. Every login is checked
+with the sign-in service (osmosis-auth).
 
 ## Behaviour worth knowing
 
@@ -32,10 +45,10 @@ grouped into named batches.
   "are you sure?"; a whole batch still asks once. Undo puts files back beside anything uploaded
   since, never over it. The trash empties itself after 7 days (checked at start-up and on every
   delete), so a delete frees its disk space a week later.
-- **Everything is behind the osmosis SSO wall.** `osmosis.auth.public-paths` is empty, so
+- **Everything is behind the sign-in wall.** `osmosis.auth.public-paths` is empty, so
   auth-core's default-DENY chain walls every route; only its shared exemptions
   (`/version`, `/actuator/**`, the icons) answer unauthenticated. The wall comes from
-  **auth-core** alone — media-app is not a crawler and no longer vendors crawler-core.
+  **auth-core**.
 - **Who may do what.** `media:view` browses the library and opens files; `media:edit` uploads,
   renames and deletes; the page and its script need any `media:` privilege. The owner holds all of
   them. A signed-in guest without one sees a "no access" page instead of the login.
@@ -68,13 +81,29 @@ grouped into named batches.
 | actuator | 8241 (127.0.0.1 only, never proxied — a real health signal for a deployer) |
 | second copy | 8245 and 8246, used while a deploy switches copies so the page never goes down |
 
-## Build
+## Running it
+
+You need Java 25. Clone with `git clone --recurse-submodules` (auth-core and version-core), or in an
+existing checkout:
 
 ```bash
-git submodule update --init --recursive   # auth-core
+git submodule update --init --recursive
 ./gradlew clean build --parallel
+BASE_DOMAIN=<your domain> java -jar build/libs/media-app-1.0.0.jar
 ```
 
-Push to `master` → GitHub Actions builds a release. Settings: `BASE_DOMAIN` for the sign-in
-(the app holds no signing key: it asks the sign-in service about every login cookie), `MEDIA_DIR` for
-the library.
+Signing in needs osmosis-auth running too; its README shows how to run the sign-in and the apps on one
+machine. Push to `master` → GitHub Actions builds a release.
+
+## Settings
+
+| Setting | Default | What it is |
+|---|---|---|
+| `BASE_DOMAIN` | *(required)* | Your domain; the sign-in page is `auth.<domain>`. The app holds no signing key: it asks the sign-in service about every login cookie. |
+| `MEDIA_DIR` | `./media` | The library folder, relative to the working folder. |
+| `OSMOSIS_AUTH_URL` | `https://auth.<domain>/` | Optional: where the sign-in page is, when it lives elsewhere. |
+| `SERVER_PORT` | `8240` | The app's port. |
+
+## Licence
+
+MIT, see LICENSE.
