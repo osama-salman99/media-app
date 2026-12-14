@@ -240,7 +240,7 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 .scrim.over { z-index: 46; }
 .scrim.out { animation: vout 220ms ease forwards; pointer-events: none; }
 .scrim[hidden] { display: none; }
-@media (max-width: 919px) {
+@media (max-width: 919px), (max-width: 1000px) and (max-height: 480px) and (orientation: landscape) {
   /* Room under the last row of photos for the Add button. */
   #page { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
 
@@ -312,7 +312,7 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 }
 .toast-undo:active { filter: brightness(.9); }
 @media (hover: hover) and (pointer: fine) { .toast-undo:hover { filter: brightness(1.08); } }
-@media (max-width: 919px) {
+@media (max-width: 919px), (max-width: 1000px) and (max-height: 480px) and (orientation: landscape) {
   .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { .toast, .toast.show { transition: none; } }
@@ -339,7 +339,7 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 .signedout button:active { filter: brightness(.9); }
 @media (hover: hover) and (pointer: fine) { .signedout button:hover { filter: brightness(1.08); } }
 .signed-out .add-fab { display: none; }
-@media (max-width: 919px) and (prefers-reduced-motion: reduce) {
+@media (max-width: 919px) and (prefers-reduced-motion: reduce), (max-width: 1000px) and (max-height: 480px) and (orientation: landscape) and (prefers-reduced-motion: reduce) {
   .panel.add.sheet, .panel.add.sheet.open { transition: none; }
 }
 
@@ -1272,7 +1272,7 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
 /* ── Phones: the library is the page ──
    No card around it and no "Library" title under the app's own name: the pictures run edge to edge,
    three to a row with hairline gaps, as in the Photos app. A card here cost 62px of every row's width. */
-@media (max-width: 919px) {
+@media (max-width: 919px), (max-width: 1000px) and (max-height: 480px) and (orientation: landscape) {
   .panel.lib, .panel.lib:focus-within {
     padding: 0; border: 0; border-radius: 0; background: none; overflow: visible;
     -webkit-backdrop-filter: none; backdrop-filter: none;
@@ -1318,6 +1318,147 @@ html { --z: 1; }   /* not :root, which would outrank the html rules below that s
 
 /* After the phone block above, which would otherwise win with the dark icon. */
 @media (prefers-color-scheme: light) and (max-width: 560px) {
+  #sort { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23625A73' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M8 5v14M4.5 15.5 8 19l3.5-3.5M14 7h6M14 12h4.5M14 17h3'/></svg>"); }
+  #sort.on { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23746295' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M8 5v14M4.5 15.5 8 19l3.5-3.5M14 7h6M14 12h4.5M14 17h3'/></svg>"); }
+}
+
+/* ── Wide: two columns that end together ─────────────────────────────────────
+   The left column stays in view while the library scrolls and reaches the bottom of the screen: the place to drop files
+   takes what is free, the totals and Recently deleted close it. Batches of one or two files stand two to a row. */
+.left { display: contents; }   /* empty on a phone */
+@media (min-width: 920px) and (min-height: 481px), (min-width: 1001px) {
+  #page { container-type: size; }
+  .left {
+    position: sticky; top: 0; display: flex; flex-direction: column; gap: clamp(12px, 1.6vw, 18px);
+    min-height: min(700px, 100cqh);
+  }
+  .left .panel.add { flex: 1; display: flex; flex-direction: column; }
+  .left .panel.add > * { flex: none; }
+  .left #drop { flex: 1 0 auto; justify-content: center; }
+  .left .stage-list { max-height: clamp(106px, calc(100cqh - 480px), 268px); }
+  .left footer {
+    margin: 0; padding: 16px clamp(16px, 2.4vw, 22px); border-radius: 20px; flex-direction: column; align-items: stretch; gap: 12px;
+    background: var(--glass); border: 1px solid rgba(var(--lift),.10);
+  }
+  .left #totals { display: flex; justify-content: space-between; font-size: 14px; font-weight: 400; }
+  .left .bin-btn { margin: 0; justify-content: center; background: rgba(var(--lift),.05); }
+
+  .group + .group { margin-top: 0; border-top: 0; padding-top: 0; }
+}
+@media (min-width: 920px), (max-width: 1000px) and (max-height: 480px) and (orientation: landscape) {
+  #list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; align-items: start; }
+  #list > * { grid-column: 1 / -1; }
+  #list > .group:not(:has(.shot:nth-child(3))):has(.shot) { grid-column: span 1; }
+  #list > .ghost { display: contents; }
+  #list > .ghost > * { grid-column: 1 / -1; }
+}
+
+/* ── A phone held sideways ───────────────────────────────────────────────────
+   One hand, its right thumb at the lower right corner. The pictures take the screen's full height on the left; every
+   control stands in one column on the right edge, Add lowest. Search opens as a field over the pictures. */
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 480px) {
+  :root {
+    --edge-r: max(env(safe-area-inset-right), 10px);
+    --edge-b: max(env(safe-area-inset-bottom), 10px);
+    --edge-l: calc(max(env(safe-area-inset-left), 12px) + 4px);
+    --rail: 60px;
+    --past-rail: calc(var(--edge-r) + var(--rail) + 14px);   /* where the pictures end */
+  }
+  body { padding-left: 0; padding-right: 0; }
+  .wrap { margin: 0; width: auto; padding: 0 var(--past-rail) 0 var(--edge-l); }
+  header { padding: 0; height: 44px; flex-direction: row; align-items: center; }
+  .mark { font-size: 22px; }
+  .cols { grid-template-columns: minmax(0, 1fr); }
+  #page { margin: 0; padding: 6px 0 calc(var(--edge-b) + 8px); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 8px); mask-image: linear-gradient(to bottom, transparent, #000 8px); }
+  .lib-head { display: none; }
+  #list { gap: 12px 18px; }
+  .group + .group { margin-top: 0; }
+  .grid { margin: 0; gap: 3px; }
+  .shot, .more-tile { border-radius: 6px; }
+  footer { flex-direction: row; margin-top: 14px; }
+
+  /* The column of buttons. Each has its own place, so one that goes leaves the others where they are. */
+  .tools { display: contents; }
+  .tools #search, #sort, .pick-btn, .add-fab, .pick-off, .pick-move {
+    position: fixed; z-index: 4; right: var(--edge-r); left: auto; width: var(--rail); height: 48px; box-sizing: border-box;
+    margin: 0; border-radius: 16px;
+  }
+  .tools #search, #sort, .pick-btn { background-color: var(--menu-solid); }
+  .add-fab {
+    bottom: var(--edge-b); transform: none; height: 60px; min-width: 0; padding: 0 4px; border-radius: 20px;
+    flex-direction: column; gap: 1px; font-size: 13px; line-height: 1.1; text-align: center;
+  }
+  .add-fab:active { transform: scale(.96); }
+  .pick-btn { bottom: calc(var(--edge-b) + 68px); padding: 0; font-size: 15px; }
+  #sort {
+    bottom: calc(var(--edge-b) + 124px); padding: 0; color: transparent; background-position: center; background-size: 22px 22px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A79FBC' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M8 5v14M4.5 15.5 8 19l3.5-3.5M14 7h6M14 12h4.5M14 17h3'/></svg>");
+  }
+  #sort.on {
+    border-color: color-mix(in srgb, var(--amber) 55%, transparent);
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D8C6FD' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M8 5v14M4.5 15.5 8 19l3.5-3.5M14 7h6M14 12h4.5M14 17h3'/></svg>");
+  }
+  .tools #search { bottom: calc(var(--edge-b) + 180px); flex: none; padding: 0; background-position: center; background-size: 22px 22px; cursor: pointer; }
+  .tools #search::placeholder { color: transparent; }
+  /* Typed in, or still filtering: the field, beside the name. */
+  .tools #search:focus, .tools #search:not(:placeholder-shown) {
+    top: 3px; bottom: auto; left: calc(var(--edge-l) + 92px); right: var(--past-rail); width: auto; height: 44px; border-radius: 14px;
+    padding: 0 10px 0 40px; background-position: 13px center; background-size: 18px 18px; cursor: text; animation: vfade 180ms ease;
+  }
+  .tools #search:focus::placeholder { color: var(--soft); }
+
+  /* Picking files: Move takes Add's place, the cross Select's; the count stands in the top row. */
+  .pickbar { display: contents; }
+  .pickbar[hidden] { display: none; }
+  .pickbar > * { animation: vfade 160ms ease; }
+  .pickbar.out > * { animation: vout 140ms ease forwards; }
+  .picking .pick-btn { opacity: 0; pointer-events: none; }
+  .pick-off { bottom: calc(var(--edge-b) + 68px); background: var(--menu-solid); border: 1px solid rgba(var(--lift),.12); }
+  .pick-move { bottom: var(--edge-b); height: 60px; padding: 0; border-radius: 20px; opacity: 1; }
+  .pick-move:disabled { opacity: 1; color: var(--soft); background: var(--menu-solid); border-color: rgba(var(--lift),.12); }
+  .pick-count { position: fixed; z-index: 4; top: 0; right: var(--past-rail); line-height: 44px; text-align: right; }
+
+  .toast { left: auto; right: var(--past-rail); bottom: var(--edge-b); max-width: calc(100% - var(--past-rail) - var(--edge-l)); transform: translate(0, 8px); }
+  .toast.show { transform: none; }
+  .signedout { left: auto; right: var(--edge-r); bottom: var(--edge-b); margin: 0; max-width: 440px; }
+
+  /* Sheets: a panel on the right edge (osmosis-sheet.js), its cross in the lower corner. */
+  .panel.add.sheet.osmosis-sheet-side, .panel.mover.osmosis-sheet-side { padding: 12px var(--edge-r) 0 20px; border: 0; border-left: 1px solid rgba(var(--lift),.10); }
+  .osmosis-sheet-side .grab { display: none; }
+  .osmosis-sheet-side .add-head, .osmosis-sheet-side .mover-head { min-height: 40px; }
+  .panel.osmosis-sheet-side.osmosis-sheet-side .sheet-x { position: absolute; z-index: 2; right: var(--edge-r); bottom: var(--edge-b); margin: 0; width: 48px; height: 48px; background: color-mix(in srgb, var(--text) 12%, var(--menu-solid)); }
+  .panel.osmosis-sheet-side.osmosis-sheet-side.osmosis-sheet-keys .sheet-x { bottom: auto; top: 6px; }
+  .osmosis-sheet-side .mover-list { padding-bottom: calc(var(--edge-b) + 60px); }
+  .osmosis-sheet-side .mover-new { margin: 4px 0 8px; }
+  .panel.add.sheet.osmosis-sheet-side { display: flex; flex-direction: column; padding-bottom: var(--edge-b); }
+  .panel.add.osmosis-sheet-side > * { flex: none; }
+  .osmosis-sheet-side .cap { margin: 2px 0 6px; }
+  .panel.add.osmosis-sheet-side > #drop { flex: 1 0 auto; justify-content: center; padding: 10px 14px; margin-top: 12px; }
+  .panel.add.osmosis-sheet-side.has-files > #drop { flex: none; }
+  .panel.add.osmosis-sheet-side > .stage { flex: 1 1 60px; min-height: 60px; display: flex; flex-direction: column; margin-top: 10px; }
+  .panel.add.osmosis-sheet-side > .stage[hidden] { display: none; }
+  .osmosis-sheet-side .stage-list { flex: 1; min-height: 0; max-height: none; }
+  .osmosis-sheet-side .status { margin-right: 60px; }
+  .osmosis-sheet-side .go { width: auto; margin: 12px 60px 0 0; }
+
+  /* The picture has the whole height; what is done with it stands where the buttons were, the cross lowest. */
+  .viewer { --bar: 0px; --tools: 0px; padding: 0 var(--past-rail) 0 var(--edge-l); }
+  .viewer-bar { z-index: 2; top: 8px; left: var(--edge-l); right: var(--past-rail); padding: 0; gap: 0; pointer-events: none; }
+  .viewer-name { flex: 0 1 auto; padding: 0 12px; line-height: 30px; border-radius: 10px 0 0 10px; background: rgba(9,6,14,.62); color: #F1EDF7; }
+  .viewer-pos { padding-right: 12px; line-height: 30px; border-radius: 0 10px 10px 0; background: rgba(9,6,14,.62); }
+  .viewer-pos, .viewer-name span + span { color: #C9C2DA; }
+  .viewer-icon { position: fixed; right: var(--edge-r); bottom: var(--edge-b); width: var(--rail); height: 60px; margin: 0; border-radius: 20px; pointer-events: auto; }
+  .viewer-tools { left: auto; right: var(--edge-r); bottom: calc(var(--edge-b) + 68px); transform: none; flex-direction: column-reverse; gap: 8px; padding: 0; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .viewer-tool { width: var(--rail); height: 56px; padding: 0; flex-direction: column; gap: 2px; border-radius: 16px; font-size: 11.5px; background: rgba(var(--lift),.07); border: 1px solid rgba(var(--lift),.14); }
+  .viewer-stage img, .viewer-stage video { border-radius: 0; }
+  .pdf-view { flex-direction: row; justify-content: flex-end; gap: 24px; }
+  .viewer-stage .pdf-page img { max-height: calc(100dvh - 24px); }
+}
+@media (display-mode: standalone) and (orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 480px) {
+  .wrap { left: 0; right: 0; }
+  .tools #search, #sort, .pick-btn, .add-fab, .pick-off, .pick-move, .pick-count { position: absolute; }
+}
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 480px) and (prefers-color-scheme: light) {
   #sort { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23625A73' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M8 5v14M4.5 15.5 8 19l3.5-3.5M14 7h6M14 12h4.5M14 17h3'/></svg>"); }
   #sort.on { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23746295' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M8 5v14M4.5 15.5 8 19l3.5-3.5M14 7h6M14 12h4.5M14 17h3'/></svg>"); }
 }

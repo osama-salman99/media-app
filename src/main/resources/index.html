@@ -91,7 +91,9 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
 
     <!-- ── Add files ──────────────────────────────────────────────────────── -->
     <!-- On a wide screen this sits in the left column. On a phone the library comes first and this
-         opens as a sheet from the Add button (media.js moves it out of the scrolling page). -->
+         opens as a sheet from the Add button (media.js moves it out of the scrolling page).
+         On a wide screen the totals and Recently deleted sit under it (the page's footer, moved here). -->
+    <div class="left">
     <section class="panel add" id="uploader" aria-label="Add files">
       <span class="grab" aria-hidden="true"></span>
       <div class="add-head">
@@ -134,6 +136,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       <div id="bar" class="bar-progress"><div></div></div>
       <p id="status" class="status"></p>
     </section>
+    </div>
 
     <!-- ── Library ────────────────────────────────────────────────────────── -->
     <section class="panel lib">

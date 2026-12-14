@@ -1466,8 +1466,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
 
   /* ── the upload sheet (phones) ─────────────────────────────────────────── */
 
-  var narrow = matchMedia('(max-width: 919px)');
-  var cols = els.uploader.parentNode, fromFab = false;
+  // A phone held sideways: the largest are wider than 919px, yet laid out as a phone (the same rule as in media.css).
+  var SIDE = '(orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 480px)';
+  var narrow = matchMedia('(max-width: 919px), ' + SIDE), side = matchMedia(SIDE);
+  var left = els.uploader.parentNode, foot = document.querySelector('footer'), fromFab = false;
+  var tools = document.querySelector('.tools'), libHead = tools.parentNode;
 
   // The scrolling page is masked at its top edge, which would also clip a sheet fixed inside it,
   // so on a phone the panel lives in the body instead.
@@ -1477,6 +1480,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       els.uploader.setAttribute('role', 'dialog');
       els.uploader.setAttribute('aria-modal', 'true');
       document.body.insertBefore(els.uploader, els.addFab);
+      $('page').appendChild(foot);
     } else {
       closeSheet(0);
       // The shared sheet movement leaves its place on the panel; the column has no use for it.
@@ -1484,8 +1488,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       els.uploader.classList.remove('sheet');
       els.uploader.removeAttribute('role');
       els.uploader.removeAttribute('aria-modal');
-      cols.insertBefore(els.uploader, cols.firstChild);
+      left.appendChild(els.uploader);
+      left.appendChild(foot);
     }
+  }
+  // On a phone held sideways the tools leave the scrolling library for the column of buttons under the right thumb.
+  function placeTools() {
+    if (side.matches) document.body.insertBefore(tools, els.addFab);
+    else libHead.appendChild(tools);
   }
   var scrimOut = 0, shown = false;
   // The sheet moves as the shared sheet script makes it (osmosis-sheet.js): it opens at thumb height,
@@ -1542,8 +1552,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   };
   els.sheetClose.onclick = closeSheet;
   els.scrim.onclick = function () { if (binOpen) closeBin(); else if (moving) closeMover(); else closeSheet(); };
-  if (narrow.addEventListener) narrow.addEventListener('change', place);
+  if (narrow.addEventListener) { narrow.addEventListener('change', place); side.addEventListener('change', placeTools); }
   place();
+  placeTools();
   els.upload.onclick = send;
   els.clear.onclick = clearStage;
   els.search.addEventListener('input', render);
