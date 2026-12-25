@@ -276,7 +276,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       var x = document.createElement('button');
       x.type = 'button';
       x.className = 'stage-x';
-      x.innerHTML = '&times;';
+      x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
       x.title = 'Remove';
       x.setAttribute('aria-label', 'Remove ' + s.file.name);
       x.onclick = function () { removeAt(i); };
@@ -343,7 +343,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     function show(extra) {
       // Files added while it runs join the end of the queue, so both totals are read each time.
       var total = sent + stagedBytes(), n = saved + staged.length;
-      fill.style.width = (total ? Math.min(100, (sent + extra) / total * 100) : 100) + '%';
+      fill.style.transform = 'scaleX(' + (total ? Math.min(1, (sent + extra) / total) : 1) + ')';
       parts(els.upload, ['Uploading ' + (saved + 1) + ' of ' + n]);
       els.addFabText.textContent = Math.floor(total ? Math.min(100, (sent + extra) / total * 100) : 100) + '%';
       say(bytes(sent + extra) + ' of ' + bytes(total) + ' sent');
@@ -352,7 +352,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     function stop(msg) {
       sending = false;
       els.bar.style.display = 'none';
-      fill.style.width = '0';
+      fill.style.transform = '';
       renderStage();
       if (saved) refresh();
       say(msg, 'err');
@@ -362,7 +362,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     function finished() {
       sending = false;
       els.bar.style.display = 'none';
-      fill.style.width = '0';
+      fill.style.transform = '';
       renderStage();
       say('Uploaded ' + plural(saved, 'file') + '.', 'ok');
       revealNext = true;
@@ -507,7 +507,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   var moving = null;        // the files the move panel is for ({ files: [{ g, f }], from }), while it is open
   function still() { return matchMedia('(prefers-reduced-motion: reduce)').matches || !document.body.animate; }
   function tileKey(g, f) { return (g.slug || 'unlabelled') + '\u0000' + f.name + '\u0000' + f.size; }
-  var EASE = 'cubic-bezier(.2,.8,.2,1)';
+  // The same few timings as the stylesheet (--t-state, --t-out, --t-move): one curve to arrive, a quicker one to leave.
+  var EASE = 'cubic-bezier(.2,.8,.2,1)', LEAVE = 'cubic-bezier(.4,0,1,1)', STATE = 180, OUT = 160, MOVE = 300;
   // A box opening (to its height) or closing (to nothing); then() runs when it is done.
   function heightTo(el, open, then) {
     var h = el.offsetHeight;
@@ -515,7 +516,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var a = el.animate(open
       ? [{ height: '0px', opacity: 0 }, { height: h + 'px', opacity: 1 }]
       : [{ height: h + 'px' }, { height: '0px' }],   // closing clips, so what stays never dims
-      { duration: open ? 260 : 220, easing: EASE, fill: 'forwards' });
+      { duration: MOVE, easing: EASE, fill: 'forwards' });
     // Held at its end until then() has put the box in its final state, so it never flashes back.
     a.onfinish = function () { if (then) then(); a.cancel(); };
     a.oncancel = function () { el.style.overflow = ''; };
@@ -603,9 +604,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (still()) return;
     below.forEach(function (el, i) {
       var d = tops[i] - el.getBoundingClientRect().top;
-      if (d) el.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], { duration: 300, easing: EASE });
+      if (d) el.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], { duration: MOVE, easing: EASE });
     });
-    was.forEach(function (el) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease' }); });
+    was.forEach(function (el) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MOVE, easing: EASE }); });
   }
   // Every batch on screen again, after the columns, a search or picking changed what a preview holds. With
   // "smooth" (Select and Cancel) it moves like a "+N" tap: pictures that come back fade in and the batches below
@@ -633,7 +634,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     function slide() {
       moving.forEach(function (el, i) {
         var top = el.getBoundingClientRect().top, d = tops[i] - top;
-        if (d && Math.min(top, tops[i]) < view) el.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], { duration: 300, easing: EASE });
+        if (d && Math.min(top, tops[i]) < view) el.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], { duration: MOVE, easing: EASE });
       });
     }
     // Pictures going back behind a "+N" tile (Cancel) fade out where they are first, then the list closes up.
@@ -643,7 +644,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (going.length) {
       var tiles = [].slice.call(els.list.querySelectorAll('.grid > .more-tile'));
       tiles.forEach(function (el) { el.style.display = 'none'; });
-      var fades = going.map(function (el) { return el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease', fill: 'forwards' }); });
+      var fades = going.map(function (el) { return el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: OUT, easing: LEAVE, fill: 'forwards' }); });
       fades[0].finished.catch(function () {}).then(function () {
         if (gen !== repeekGen) {   // Select again (or a new layout) before the fade ended: that one decides
           fades.forEach(function (f) { f.cancel(); });
@@ -652,14 +653,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         }
         tops = moving.map(function (el) { return el.getBoundingClientRect().top; });
         going.forEach(function (el, i) { el.classList.add('over'); fades[i].cancel(); });
-        tiles.forEach(function (el) { el.style.display = ''; if (onScreen(el)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease' }); });
+        tiles.forEach(function (el) { el.style.display = ''; if (onScreen(el)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: STATE, easing: EASE }); });
         slide();
       });
       return;
     }
     slide();
     hidden.forEach(function (el) {
-      if (!el.classList.contains('over') && onScreen(el)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease' });
+      if (!el.classList.contains('over') && onScreen(el)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MOVE, easing: EASE });
     });
   }
   var lastCols = 0;
@@ -820,7 +821,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       fresh.forEach(function (el) {
         if (grow.indexOf(el.closest('.group')) >= 0) return;   // its whole batch grows in
         el.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }],
-          { duration: 260, easing: EASE });
+          { duration: MOVE, easing: EASE });
       });
     }
     if (revealNext && arrivals) { reveal(fresh, grow); revealNext = false; }
@@ -927,7 +928,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var gone = menu.el;
     gone.style.pointerEvents = 'none';
     if (still()) gone.remove();
-    else gone.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease' }).onfinish = function () { gone.remove(); };
+    else gone.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: OUT, easing: LEAVE, fill: 'forwards' }).onfinish = function () { gone.remove(); };
     menu.from.setAttribute('aria-expanded', 'false');
     menu = null;
   }
@@ -965,6 +966,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var z = pageZoom(), b = from.getBoundingClientRect(), h = el.offsetHeight, w = el.offsetWidth;
     var r = { top: b.top / z, bottom: b.bottom / z, right: b.right / z }, vw = window.innerWidth / z, vh = window.innerHeight / z;
     var top = r.bottom + 6 + h > vh - 16 ? r.top - 6 - h : r.bottom + 6;
+    if (top < r.top) el.classList.add('up');   // it grows out of the dots, above them or below
     el.style.top = Math.max(8, top) + 'px';
     el.style.left = Math.max(8, Math.min(r.right - w, vw - w - 8)) + 'px';
     from.setAttribute('aria-expanded', 'true');
@@ -1253,11 +1255,36 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     els.viewer.hidden = false;
     document.body.style.overflow = 'hidden';
     drawViewer();
+    var st = els.viewerStage;
+    st.getAnimations().forEach(function (a) { a.cancel(); });
+    st.style.transform = '';
+    st.style.transition = '';
+    els.viewer.style.removeProperty('--drag-fade');
+    if (!still()) st.animate([{ transform: atTile() }, { transform: 'none' }], { duration: MOVE, easing: EASE });
+  }
+  // The picture a little smaller and drawn towards its tile, so it grows out of what was tapped and goes back there.
+  function atTile() {
+    var f = view && view.group.files[view.index], el = f && shots.get(tileKey(view.group, f)), k = .82, x = 0, y = 0;
+    var r = el && el.isConnected && el.getBoundingClientRect();
+    if (r && r.width && r.bottom > 0 && r.top < window.innerHeight) {
+      var b = els.viewerStage.getBoundingClientRect(), z = pageZoom();
+      x = (r.left + r.width / 2 - b.left - b.width / 2) / z * (1 - k);
+      y = (r.top + r.height / 2 - b.top - b.height / 2) / z * (1 - k);
+    }
+    return 'translate(' + x + 'px,' + y + 'px) scale(' + k + ')';
   }
 
-  // The viewer fades out where it is (a swipe down fades from where the finger let go).
+  // The viewer fades out towards the tile it came from (a swipe down fades from where the finger let go).
   function closeViewer() {
     if (!view) return;
+    var st = els.viewerStage;
+    if (!still() && !st.style.transform) {
+      // Closed while still opening: from where it had got to.
+      var at = getComputedStyle(st).transform, seen = getComputedStyle(els.viewer).opacity;
+      st.getAnimations().forEach(function (a) { a.cancel(); });
+      els.viewer.style.setProperty('--drag-fade', seen);
+      st.animate([{ transform: at }, { transform: atTile() }], { duration: OUT, easing: LEAVE, fill: 'forwards' });
+    }
     view = null;
     var v = els.viewerStage.querySelector('video');
     if (v) v.pause();               // a playing video stops at once
@@ -1267,32 +1294,49 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       closing = 0;
       els.viewer.hidden = true;
       els.viewer.classList.remove('closing');
+      els.viewerStage.getAnimations().forEach(function (a) { a.cancel(); });
       els.viewerStage.innerHTML = '';
+      els.viewer.querySelectorAll('.leaving').forEach(function (el) { el.remove(); });
       els.viewerGlow.style.backgroundImage = '';
       els.viewerStage.style.transition = 'none';
       els.viewerStage.style.transform = '';
       els.viewer.style.removeProperty('--drag-fade');
-    }, still() ? 0 : 180);
+    }, still() ? 0 : OUT);
   }
 
   function step(d) {
     if (!view) return;
     var files = view.group.files;
-    if (files.length < 2) return;
-    view.index = (view.index + d + files.length) % files.length;
+    if (files.length < 2) { dragReset(true); return; }
+    turn(d, function () { view.index = (view.index + d + files.length) % files.length; });
+  }
+  // From one picture to another: the one that was there leaves the way it was pushed, from where the finger let go of
+  // it, while the next comes in from the other side and the light behind them changes over. d 0: in place (a delete).
+  function turn(d, move) {
+    var st = els.viewerStage, glow = els.viewerGlow, old = st.firstElementChild, from = getComputedStyle(st).transform;
+    var out = null, light = null;
+    if (!still() && old) {
+      out = document.createElement('div');
+      out.className = 'viewer-stage leaving';
+      ['left', 'top', 'width', 'height'].forEach(function (k) { out.style[k] = st['offset' + k.charAt(0).toUpperCase() + k.slice(1)] + 'px'; });
+      if (old.tagName === 'VIDEO') old.pause();
+      light = glow.cloneNode(false);
+      light.removeAttribute('id');
+      light.classList.add('leaving');
+    }
+    st.getAnimations().forEach(function (a) { a.cancel(); });
+    dragReset(false);
+    move();
     drawViewer();
-    // The next picture slides in from the side it was swiped from.
-    var st = els.viewerStage;
-    st.style.transition = 'none';
-    st.style.transform = 'translateX(' + (d > 0 ? 36 : -36) + 'px)';
-    st.style.opacity = '0';
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () {
-        st.style.transition = '';
-        st.style.transform = '';
-        st.style.opacity = '';
-      });
-    });
+    if (!out) return;
+    out.appendChild(old);
+    glow.after(light);
+    st.before(out);
+    var x = from === 'none' ? 0 : new DOMMatrixReadOnly(from).m41;
+    out.animate([{ opacity: 1, transform: 'translateX(' + x + 'px)' }, { opacity: 0, transform: 'translateX(' + (x - d * 72) + 'px)' }],
+      { duration: OUT, easing: d ? 'linear' : LEAVE, fill: 'forwards' }).onfinish = function () { out.remove(); };
+    light.animate([{ opacity: getComputedStyle(glow).opacity }, { opacity: 0 }], { duration: MOVE, easing: 'linear', fill: 'forwards' }).onfinish = function () { light.remove(); };
+    st.animate([{ opacity: 0, transform: d ? 'translateX(' + d * 48 + 'px)' : 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: MOVE, easing: EASE });
   }
 
   // Delete from the viewer, then show the next file in the batch (or close on the last one).
@@ -1301,10 +1345,11 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var g = view.group, f = g.files[view.index];
     deleteFile(g, f, function () {
       if (!view || view.group !== g) return;
-      g.files.splice(view.index, 1);
-      if (!g.files.length) { closeViewer(); return; }
-      if (view.index >= g.files.length) view.index = 0;
-      drawViewer();
+      if (g.files.length < 2) { closeViewer(); g.files.splice(0, 1); return; }
+      turn(0, function () {
+        g.files.splice(view.index, 1);
+        if (view.index >= g.files.length) view.index = 0;
+      });
     });
   }
 
@@ -1327,6 +1372,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       if (e.clientY > box.bottom - 64) return;
     }
     if (window.visualViewport && window.visualViewport.scale > 1.01) return; // zoomed in: panning
+    els.viewerStage.getAnimations().forEach(function (a) { a.finish(); });
     drag = { x: e.clientX, y: e.clientY, dx: 0, dy: 0, axis: null };
   });
   els.viewer.addEventListener('pointermove', function (e) {
@@ -1352,7 +1398,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var d = drag; drag = null;
     if (d.axis) swiped = Date.now();
     if (e.type === 'pointercancel') { dragReset(true); return; }
-    if (d.axis === 'x' && Math.abs(d.dx) > 56) { dragReset(false); step(d.dx < 0 ? 1 : -1); return; }
+    if (d.axis === 'x' && Math.abs(d.dx) > 56) { step(d.dx < 0 ? 1 : -1); return; }
     if (d.axis === 'y' && d.dy > 110) { closeViewer(); return; }
     dragReset(true);
   }
@@ -1534,7 +1580,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var was = shown;
     shown = false;
     // How long the sheet takes to go: a drag that pulled it away says, a tap takes the usual time.
-    ms = typeof ms === 'number' ? ms : (c ? 320 : 220);
+    ms = typeof ms === 'number' ? ms : MOVE;
     if (was) scrimHide(ms);
     // With the shared movement the panel stays visible until it is off the screen.
     if (c) c.close(ms, function () { if (!shown) els.uploader.classList.remove('open'); });
@@ -1605,7 +1651,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     // The bar fades as the Add button comes back, instead of vanishing in one frame.
     els.pickbar.classList.add('out');
     clearTimeout(pickbarOut);
-    pickbarOut = setTimeout(function () { els.pickbar.hidden = true; els.pickbar.classList.remove('out'); }, 150);
+    pickbarOut = setTimeout(function () { els.pickbar.hidden = true; els.pickbar.classList.remove('out'); }, OUT);
     repeek(true);
     pickShow();
   }
@@ -1689,7 +1735,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (!moving) return;
     moving = null;
     var c = els.mover.osmosisSheet;
-    ms = typeof ms === 'number' ? ms : (c ? 320 : 220);
+    ms = typeof ms === 'number' ? ms : MOVE;
     scrimHide(ms);
     var gone = function () { if (!moving) { els.mover.classList.remove('open', 'over'); els.mover.hidden = true; } };
     if (c) c.close(ms, gone);
@@ -1726,7 +1772,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (!binOpen) return;
     binOpen = false;
     var c = els.bin.osmosisSheet;
-    ms = typeof ms === 'number' ? ms : (c ? 320 : 220);
+    ms = typeof ms === 'number' ? ms : MOVE;
     scrimHide(ms);
     var gone = function () { if (!binOpen) { els.bin.classList.remove('open'); els.bin.hidden = true; } };
     if (c) c.close(ms, gone);
@@ -1805,12 +1851,16 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       b.disabled = moving.files.every(function (p) { return (p.g.slug || 'unlabelled') === (g.slug || 'unlabelled'); });
       var pic = document.createElement('span');
       pic.className = 'mover-pic';
-      var first = g.files.filter(function (f) { return hasThumb(f.name); })[0];
+      var first = g.files.filter(function (f) { return hasThumb(f.name); })[0] || g.files.filter(function (f) { return isPdf(f.name); })[0];
+      // Without a picture of its own a batch shows a folder, never an empty square.
+      var folder = function () { pic.classList.add('bin-pic'); pic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg>'; };
       if (first) {
         var img = document.createElement('img');
+        if (isPdf(first.name)) img.className = 'page';
+        img.onerror = folder;
         img.src = thumbUrl(g, first); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
         pic.appendChild(img);
-      }
+      } else folder();
       var nm = document.createElement('span');
       nm.className = 'mover-label';
       nm.textContent = unnamed ? 'Unlabelled' : g.label;

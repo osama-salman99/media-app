@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <!-- The page's own background, before anything else arrives, so iOS never shows a blank light frame while it opens. -->
-<style>html{background:#120E1A}@media (prefers-color-scheme: light){html{background:#F5F1FA}}</style>
+<style>html{background:#120E1A}@media (prefers-color-scheme: light){html{background:#E8E1F1}}</style>
 <!-- The library is asked for first, while the opening script and the stylesheets are still on their way. The start-up
      code takes this answer (same options as its own call, so signing out still shows as a redirect). -->
 <script>try { window.__boot = fetch('/api/media', { credentials: 'same-origin', redirect: 'manual' }); window.__boot.catch(function () {}); } catch (e) {}</script>
@@ -47,7 +47,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   look();
 })();
 </script>
-<meta name="theme-color" content="#F5F1FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#E8E1F1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#120E1A" media="(prefers-color-scheme: dark)">
 <title>Media</title>
 
@@ -97,7 +97,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     <section class="panel add" id="uploader" aria-label="Add files">
       <span class="grab" aria-hidden="true"></span>
       <div class="add-head">
-        <span class="label"><span class="pip"></span>Add files</span>
+        <span class="label">Add files</span>
         <button type="button" class="sheet-x" id="sheetClose" aria-label="Close" title="Close">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
@@ -141,7 +141,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     <!-- ── Library ────────────────────────────────────────────────────────── -->
     <section class="panel lib">
       <div class="lib-head">
-        <span class="label"><span class="pip"></span>Library</span>
+        <span class="label">Library</span>
         <div class="tools">
           <input id="search" type="search" placeholder="Search" aria-label="Search files and batches" autocomplete="off" enterkeyhint="search">
           <select id="sort" aria-label="Sort batches">
@@ -239,9 +239,9 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </div>
-  <button type="button" class="viewer-nav prev" id="viewerPrev" aria-label="Previous">‹</button>
+  <button type="button" class="viewer-nav prev" id="viewerPrev" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
   <div class="viewer-stage" id="viewerStage"></div>
-  <button type="button" class="viewer-nav next" id="viewerNext" aria-label="Next">›</button>
+  <button type="button" class="viewer-nav next" id="viewerNext" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
   <!-- In thumb reach and centred, so the version tag in the bottom-left corner stays clear. -->
   <div class="viewer-tools">
     <a class="viewer-tool" id="viewerDl" download>
