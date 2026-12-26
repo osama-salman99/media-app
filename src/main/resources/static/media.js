@@ -33,8 +33,8 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     addFab: $('addFab'), addFabText: $('addFabText'),
     pickBtn: $('pickBtn'), pickbar: $('pickbar'), pickCount: $('pickCount'), pickMove: $('pickMove'), pickOff: $('pickOff'),
     mover: $('mover'), moverTitle: $('moverTitle'), moverClose: $('moverClose'), moverName: $('moverName'),
-    moverNew: $('moverNew'), moverList: $('moverList'), viewerMove: $('viewerMove'),
-    bin: $('bin'), binList: $('binList'), binBtn: $('binBtn'), binCount: $('binCount'),
+    moverNew: $('moverNew'), moverList: $('moverList'), moverRows: $('moverRows'), viewerMove: $('viewerMove'),
+    bin: $('bin'), binList: $('binList'), binRows: $('binRows'), binBtn: $('binBtn'), binCount: $('binCount'),
     field: $('field')
   };
   var fill = els.bar.firstElementChild;
@@ -343,7 +343,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     function show(extra) {
       // Files added while it runs join the end of the queue, so both totals are read each time.
       var total = sent + stagedBytes(), n = saved + staged.length;
-      fill.style.transform = 'scaleX(' + (total ? Math.min(1, (sent + extra) / total) : 1) + ')';
+      fill.style.transform = 'translateX(' + (total ? Math.min(0, (sent + extra) / total * 100 - 100) : 0) + '%)';
       parts(els.upload, ['Uploading ' + (saved + 1) + ' of ' + n]);
       els.addFabText.textContent = Math.floor(total ? Math.min(100, (sent + extra) / total * 100) : 100) + '%';
       say(bytes(sent + extra) + ' of ' + bytes(total) + ' sent');
@@ -1782,7 +1782,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   $('binClose').onclick = function () { closeBin(); };
   var DAY = 86400000;
   function binRows() {
-    els.binList.textContent = '';
+    els.binRows.textContent = '';
     bin.forEach(function (e) {
       var row = document.createElement('div');
       row.className = 'bin-row';
@@ -1817,7 +1817,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       put.setAttribute('aria-label', 'Put back ' + (e.count > 1 ? plural(e.count, 'file') + ' of ' + e.batch : e.first));
       put.onclick = function () { putBack(e, row, put); };
       row.appendChild(pic); row.appendChild(txt); row.appendChild(put);
-      els.binList.appendChild(row);
+      els.binRows.appendChild(row);
     });
   }
   // Put back: the files return to their batch, the sheet goes, and the page brings that batch into view: seeing them
@@ -1838,7 +1838,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   }
 
   function moverRows() {
-    els.moverList.textContent = '';
+    els.moverRows.textContent = '';
     // Named batches as the library lists them, newest first; the files with no name last.
     var named = groups.filter(function (g) { return g.slug && g.slug !== 'unlabelled'; });
     var bare = groups.filter(function (g) { return !g.slug || g.slug === 'unlabelled'; });
@@ -1869,7 +1869,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       ct.textContent = g.count;
       b.appendChild(pic); b.appendChild(nm); b.appendChild(ct);
       b.onclick = function () { moveTo(unnamed ? { label: '' } : { slug: g.slug, label: g.label }); };
-      els.moverList.appendChild(b);
+      els.moverRows.appendChild(b);
     });
   }
   function moveNew() {

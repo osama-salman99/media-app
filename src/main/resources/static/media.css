@@ -31,19 +31,24 @@
      menus, bars, messages). A field or a block inside a card or a sheet is a well: a step back down.
      --lift is the light for lines and faint fills: white at night, ink by day. */
   --lift: 255,255,255;
-  --card: #2A223B;
-  --raised: #372D4B;
+  --card: #302742;
+  --raised: #3C3152;
   --well: #161121;
-  --line: rgba(var(--lift),.17);
+  --hair: rgba(var(--lift),.1);   /* the thin line between two rows of one card, the only line drawn */
   --ctl: var(--card);   /* what a field or a tile is filled with: a card on the page, a well inside a card */
-  --card-shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px -12px rgba(0,0,0,.5);
+  --card-shadow: none;   /* at night the fill alone lifts a card */
   --raised-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 2px 6px rgba(0,0,0,.35), 0 18px 44px -10px rgba(0,0,0,.7);
   --primary: color-mix(in srgb, var(--amber) 88%, var(--deep));
   --on-primary: #120E1A;
 
-  /* Corners: 8 for pictures and tags, 12 for controls, 20 for cards, sheets and menus; a capsule only for a bar or
-     button floating over the page. Type: 12, 14, 16, 20 and the app's name, in 500, 700 and 800.
+  --tint: color-mix(in srgb, var(--amber) 22%, transparent);         /* a quiet button, or something switched on */
+  --tint-press: color-mix(in srgb, var(--amber) 34%, transparent);
+
+  /* Nothing has an outline: what stands apart does so by its fill. Corners: 24 for a card, 14 for what sits in one,
+     32 for sheets and menus (small pictures 12); every button is a capsule or a circle. Type: 12, 14, 16, 20 and the app's name, in 500, 600, 700 and 800.
      Motion: a press, a change of state, a panel or screen; one curve to arrive, a quicker one to leave. */
+  --r-card: 24px; --r-in: 14px; --r-pic: 12px; --r-sheet: 32px; --r-pill: 999px;
+  --osmosis-card-r: var(--r-sheet);   /* the shared sheet script's corners */
   --t-press: 100ms;
   --t-state: 180ms;
   --t-out: 160ms;
@@ -70,10 +75,12 @@
     --lift: 50,25,80;
     --card: #FFFFFF;
     --raised: #FFFFFF;
-    --well: #EFEAF6;
-    --line: rgba(var(--lift),.24);
-    --card-shadow: 0 1px 2px rgba(60,30,90,.10), 0 8px 24px -12px rgba(60,30,90,.24);
-    --raised-shadow: 0 0 0 1px rgba(50,25,80,.06), 0 2px 6px rgba(60,30,90,.16), 0 18px 44px -10px rgba(60,30,90,.42);
+    --well: #EAE3F4;
+    --hair: rgba(var(--lift),.13);
+    --card-shadow: 0 1px 2px rgba(60,30,90,.05), 0 8px 24px rgba(60,30,90,.07);
+    --raised-shadow: inset 0 1px 0 #fff, 0 2px 6px rgba(60,30,90,.1), 0 18px 44px -10px rgba(60,30,90,.36);
+    --tint: color-mix(in srgb, var(--brand-ink) 11%, transparent);
+    --tint-press: color-mix(in srgb, var(--brand-ink) 20%, transparent);
     --primary: color-mix(in srgb, var(--amber) 76%, var(--deep));
     --field-opacity: .2;
     --amber-ink: color-mix(in srgb, var(--brand-ink) 84%, black);
@@ -86,8 +93,7 @@
     --soft: #B3ABC7;
     --ember: #FF5A3C;
     --ember-ink: #FF8069;
-    --raised: #372D4B;
-    --line: rgba(255,255,255,.15);
+    --raised: #3C3152;
     --raised-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 2px 6px rgba(0,0,0,.35), 0 18px 44px -10px rgba(0,0,0,.7);
     --primary: color-mix(in srgb, var(--amber) 88%, var(--deep));
     --lift: 255,255,255;
@@ -111,8 +117,8 @@ body {
   height: 100dvh;
   overflow: hidden;
   display: flex; flex-direction: column;
-  padding: 0 calc(clamp(14px, 3.4vw, 40px) + env(safe-area-inset-right))
-           0 calc(clamp(14px, 3.4vw, 40px) + env(safe-area-inset-left));
+  padding: 0 calc(clamp(16px, 3.4vw, 40px) + env(safe-area-inset-right))
+           0 calc(clamp(16px, 3.4vw, 40px) + env(safe-area-inset-left));
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -158,8 +164,8 @@ body {
   .field, .viewer { position: absolute; }
   .wrap {
     position: absolute; top: 0; height: 100vh;
-    left: calc(clamp(14px, 3.4vw, 40px) + env(safe-area-inset-left));
-    right: calc(clamp(14px, 3.4vw, 40px) + env(safe-area-inset-right));
+    left: calc(clamp(16px, 3.4vw, 40px) + env(safe-area-inset-left));
+    right: calc(clamp(16px, 3.4vw, 40px) + env(safe-area-inset-right));
     width: auto;
   }
   html #osmosis-ver { position: absolute; bottom: calc(24px + 100% - 100vh); }
@@ -171,7 +177,7 @@ header {
   flex: none;
   display: flex; align-items: flex-start; justify-content: space-between;
   gap: 14px;
-  padding: calc(clamp(20px, 4vw, 44px) + env(safe-area-inset-top)) 0 6px;
+  padding: calc(clamp(20px, 4vw, 44px) + env(safe-area-inset-top)) 0 0;
 }
 /* As a home-screen app iOS reports no status bar in its first frame and then moves the page down by it;
    the name keeps the height this phone reported last time (set in index.html), so it never jumps. */
@@ -193,10 +199,10 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   scrollbar-width: none;
   /* Full window width, so the scroll bar runs along the screen's edge rather than the column's. */
   margin: 0 calc(50% - 50vw);
-  padding: clamp(12px, 2.4vw, 24px) calc(50vw - 50%) calc(clamp(22px, 4vw, 40px) + env(safe-area-inset-bottom));
+  padding: clamp(18px, 3vw, 30px) calc(50vw - 50%) calc(clamp(22px, 4vw, 40px) + env(safe-area-inset-bottom));
   /* Panels fade out under the name instead of being cut off at a hard line. */
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14px);
-  mask-image: linear-gradient(to bottom, transparent, #000 14px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18px);
+  mask-image: linear-gradient(to bottom, transparent, #000 18px);
 }
 #page::-webkit-scrollbar { display: none; }
 /* The form scrolls with the library rather than staying pinned, so the page scrolls as one and a form
@@ -214,12 +220,10 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 .panel {
   position: relative; isolation: isolate; overflow: hidden;
   padding: clamp(16px, 2.4vw, 22px);
-  border-radius: 20px;
+  border-radius: var(--r-card);
   background: var(--card);
-  border: 1px solid var(--line);
   box-shadow: var(--card-shadow);
   --ctl: var(--well);
-  transition: border-color var(--t-state) var(--ease);
 }
 /* Its own light, held inside it. */
 .panel::before {
@@ -228,9 +232,6 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   opacity: .07; transition: opacity var(--t-state) var(--ease);
 }
 .panel:focus-within::before { opacity: .12; }
-.panel:focus-within {
-  border-color: color-mix(in srgb, var(--amber) 40%, var(--line));
-}
 
 .label { font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; color: var(--text); }
 
@@ -277,8 +278,8 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   .panel.add.sheet {
     position: fixed; z-index: 6; left: 0; right: 0; bottom: 0;
     max-height: calc(100% - 56px - env(safe-area-inset-top)); overflow-y: auto; overscroll-behavior: contain;
-    border-radius: 20px 20px 0 0; border-bottom: 0;
-    padding: 14px calc(18px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--raised-shadow);
+    padding: 14px calc(16px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
     background: var(--raised);
     transform: translateY(105%); visibility: hidden;
     transition: transform var(--t-move) var(--ease), visibility 0s linear var(--t-move);
@@ -291,8 +292,8 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   }
   .panel.add.sheet .sheet-x {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 44px; height: 44px; margin: -8px -10px -8px 0; border-radius: 50%;
-    color: var(--text); background: rgba(var(--lift),.07); border: 1px solid var(--line);
+    width: 44px; height: 44px; margin: -8px -2px -8px 0; border-radius: 50%;
+    color: var(--text); background: rgba(var(--lift),.09); border: 0;
     cursor: pointer; touch-action: manipulation;
   }
   .sheet-x svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
@@ -302,21 +303,21 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 .toast {
   display: flex; align-items: center; gap: 14px;
   position: fixed; z-index: 45; left: 50%; bottom: 28px;
-  max-width: calc(100% - 32px); padding: 14px 18px; border-radius: 20px;
-  background: var(--raised); border: 1px solid var(--line);
+  max-width: calc(100% - 32px); padding: 15px 20px; border-radius: var(--r-pill);
+  background: var(--raised);
   box-shadow: var(--raised-shadow);
   font-size: 14px; font-weight: 500; color: var(--text); text-align: center;
   opacity: 0; transform: translate(-50%, 8px); pointer-events: none; visibility: hidden;
   transition: opacity var(--t-state) var(--ease), transform var(--t-state) var(--ease), visibility 0s var(--t-state);
 }
 .toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.toast.act { padding: 8px 8px 8px 18px; }
+.toast.act { padding: 6px 6px 6px 20px; }
 .toast.err { color: var(--ember-ink); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); visibility: visible; transition: opacity var(--t-state) var(--ease), transform var(--t-state) var(--ease); }
 .toast.show.act { pointer-events: auto; }
 .toast-undo {
-  flex: none; min-height: 44px; min-width: 64px; padding: 0 16px; border-radius: 12px; border: 0;
-  font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation;
+  flex: none; min-height: 44px; min-width: 64px; padding: 0 18px; border-radius: var(--r-pill); border: 0;
+  font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation;
   color: var(--on-primary); background: var(--primary);
   transition: filter var(--t-state) var(--ease);
 }
@@ -332,8 +333,8 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 .signedout {
   position: fixed; z-index: 60; left: 16px; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom));
   max-width: 480px; margin: 0 auto;
-  display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 20px;
-  background: var(--raised); border: 1px solid var(--line);
+  display: flex; align-items: center; gap: 10px; padding: 9px 9px 9px 20px; border-radius: var(--r-sheet);
+  background: var(--raised);
   box-shadow: var(--raised-shadow);
   font-size: 16px; font-weight: 700; color: var(--text);
 }
@@ -341,8 +342,8 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 .signedout svg { flex: none; width: 20px; height: 20px; color: var(--ember); }
 .signedout span { flex: 1; min-width: 0; }
 .signedout button {
-  flex: none; min-height: 44px; padding: 0 18px; border-radius: 12px; border: 0;
-  font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation;
+  flex: none; min-height: 44px; padding: 0 18px; border-radius: var(--r-pill); border: 0;
+  font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation;
   color: var(--on-primary); background: var(--primary);
   transition: filter var(--t-state) var(--ease);
 }
@@ -367,10 +368,10 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   font-family: inherit; font-size: 16px; font-weight: 500;
   color: var(--text);
   background: var(--ctl);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border: 0;
+  border-radius: var(--r-in);
   outline: none;
-  transition: border-color var(--t-state) var(--ease), background var(--t-state) var(--ease), box-shadow var(--t-state) var(--ease);
+  transition: background var(--t-state) var(--ease), box-shadow var(--t-state) var(--ease);
 }
 #label::placeholder, #search::placeholder { color: var(--soft); font-weight: 500; }
 #label::-webkit-calendar-picker-indicator { opacity: .3; cursor: pointer; }
@@ -379,8 +380,7 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 }
 #label:active::-webkit-calendar-picker-indicator { opacity: .6; transition-duration: var(--t-press); }
 #label:focus, #search:focus {
-  border-color: var(--amber-ink);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 14%, transparent);
+  box-shadow: 0 0 0 2px var(--amber-ink);
 }
 
 .hint { margin: 8px 0 0; font-size: 14px; font-weight: 500; color: var(--soft); }
@@ -392,8 +392,8 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 #drop {
   display: flex; flex-direction: column; align-items: center; gap: 5px;
   width: 100%; margin-top: 14px; padding: 24px 14px;
-  border-radius: 12px;
-  border: 1px dashed rgba(var(--lift),.34);
+  border-radius: var(--r-in);
+  border: 1px dashed transparent;
   background: var(--ctl);
   color: var(--text); font-family: inherit;
   cursor: pointer; touch-action: manipulation;
@@ -436,7 +436,7 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   top: max(10px, env(safe-area-inset-top)); bottom: max(10px, env(safe-area-inset-bottom));
   left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right));
   display: flex; align-items: flex-end; justify-content: center; padding-bottom: 26px;
-  border: 2px dashed var(--amber-ink); border-radius: 20px;
+  border: 2px dashed var(--amber-ink); border-radius: var(--r-sheet);
   background: color-mix(in srgb, var(--amber) 7%, transparent);
   opacity: 0; visibility: hidden;
   transition: opacity var(--t-state) var(--ease), visibility 0s linear var(--t-state), border-color var(--t-state) var(--ease), background var(--t-state) var(--ease);
@@ -453,9 +453,8 @@ body.dragging .dropzone { opacity: 1; visibility: visible; transition: opacity v
 .dropzone-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dropzone-chip svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .group.drop-into {
-  border-radius: 12px;
-  outline: 2px solid var(--amber-ink); outline-offset: 4px;
-  background: color-mix(in srgb, var(--amber) 8%, transparent);
+  border-radius: var(--r-in);
+  background: var(--tint-press); box-shadow: 0 0 0 8px var(--tint-press);
 }
 @media (prefers-reduced-motion: reduce) { .dropzone, body.dragging .dropzone { transition: none; } }
 
@@ -478,18 +477,21 @@ body.dragging .dropzone { opacity: 1; visibility: visible; transition: opacity v
 
 .stage-list {
   list-style: none; margin: 0; padding: 0;
-  display: flex; flex-direction: column; gap: 6px;
+  background: var(--ctl); border-radius: var(--r-in);
   max-height: 268px; overflow-y: auto;
   scrollbar-width: thin; scrollbar-color: rgba(var(--lift),.2) transparent;
 }
 .stage-item {
-  display: flex; align-items: center; gap: 10px;
-  padding: 4px; border-radius: 12px;
-  background: var(--ctl);
+  position: relative; display: flex; align-items: center; gap: 12px;
+  min-height: 54px; padding: 0 6px 0 8px;
+}
+/* Between two rows of one card: a thin line from the text to 16 short of the edge. */
+.stage-item + .stage-item::before, .mover-row + .mover-row::before, .bin-row + .bin-row::before {
+  content: ''; position: absolute; top: 0; left: var(--at, 58px); right: 16px; height: 1px; background: var(--hair);
 }
 .stage-thumb {
   width: 38px; height: 38px; flex: none;
-  border-radius: 8px; object-fit: cover;
+  border-radius: var(--r-pic); object-fit: cover;
   background: rgba(var(--lift),.06);
   display: flex; align-items: center; justify-content: center;
   font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--soft);
@@ -500,8 +502,8 @@ body.dragging .dropzone { opacity: 1; visibility: visible; transition: opacity v
 /* A 44pt target that still looks like a quiet cross: it reaches into the row's own padding. */
 .stage-x svg { display: block; width: 18px; height: 18px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .stage-x {
-  width: 44px; height: 44px; flex: none; margin: -3px -3px -3px 0;
-  border: none; border-radius: 8px; background: none; cursor: pointer;
+  width: 44px; height: 44px; flex: none;
+  border: none; border-radius: 50%; background: none; cursor: pointer;
   color: var(--soft); font-family: inherit; font-size: 20px; line-height: 1;
   transition: color var(--t-state) var(--ease), background var(--t-state) var(--ease);
 }
@@ -521,10 +523,10 @@ body.dragging .dropzone { opacity: 1; visibility: visible; transition: opacity v
 }
 
 .go {
-  width: 100%; height: 48px; margin-top: 18px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  font-family: inherit; font-size: 16px; font-weight: 700; letter-spacing: -.01em;
+  width: 100%; height: 50px; margin-top: 18px;
+  border: 0;
+  border-radius: var(--r-pill);
+  font-family: inherit; font-size: 16px; font-weight: 600; letter-spacing: -.01em;
   color: #120E1A;
   background: var(--primary);
   cursor: pointer; touch-action: manipulation;
@@ -544,7 +546,7 @@ body.dragging .dropzone { opacity: 1; visibility: visible; transition: opacity v
   background: var(--amber);
 outline: none;
 }
-.go:focus-visible { border-color: var(--text); }
+.go:focus-visible { box-shadow: 0 0 0 2px var(--text); }
 /* Touch: a finger has no hover, so the press carries the feedback. */
 .go:active { transform: scale(.98); transition-duration: var(--t-press); }
 /* Nothing staged is the resting state, not an error — so it goes quiet rather
@@ -552,8 +554,7 @@ outline: none;
 .go:disabled {
   cursor: default; transform: none; box-shadow: none;
   color: var(--soft);
-  background: rgba(var(--lift),.06);
-  border-color: var(--line);
+  background: rgba(var(--lift),.08);
 }
 
 .bar-progress {
@@ -563,7 +564,7 @@ outline: none;
   background: rgba(var(--lift),.08);
 }
 .bar-progress > div {
-  height: 100%; transform: scaleX(0); transform-origin: left;
+  height: 100%; transform: translateX(-100%); border-radius: var(--r-pill);
   background: var(--amber-ink);
   transition: transform var(--t-state) linear;
 }
@@ -572,34 +573,30 @@ outline: none;
    amber is this page's own colour and amber text would read as brand rather
    than as an answer. The three conditions differ in hue as well as in wording. */
 .status {
-  margin: 14px 0 0; padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid transparent;
+  margin: 14px 0 0; padding: 11px 14px;
+  border-radius: var(--r-in);
   font-size: 14px; font-weight: 500; line-height: 1.45;
   color: var(--soft);
   background: var(--ctl);
-  border-color: rgba(var(--lift),.09);
 }
 .status:empty { display: none; }
 .status.ok {
   color: color-mix(in srgb, var(--live) 60%, var(--text));
   background: color-mix(in srgb, var(--live) 13%, transparent);
-  border-color: color-mix(in srgb, var(--live) 30%, transparent);
 }
 .status.err {
   color: color-mix(in srgb, var(--ember) 68%, var(--text));
   background: color-mix(in srgb, var(--ember) 14%, transparent);
-  border-color: color-mix(in srgb, var(--ember) 32%, transparent);
 }
 
 /* ── picking files and moving them ───────────────────────────────────────── */
 
 .pick-btn {
-  flex: none; height: 44px; padding: 0 16px; border-radius: 12px;
-  font-family: inherit; font-size: 16px; font-weight: 700; color: var(--text);
-  background: var(--ctl); border: 1px solid var(--line);
+  flex: none; height: 44px; padding: 0 18px; border-radius: var(--r-pill);
+  font-family: inherit; font-size: 16px; font-weight: 600; color: var(--text);
+  background: var(--ctl); border: 0;
   cursor: pointer; touch-action: manipulation;
-  transition: border-color var(--t-state) var(--ease), background var(--t-state) var(--ease), color var(--t-state) var(--ease);
+  transition: background var(--t-state) var(--ease), color var(--t-state) var(--ease), box-shadow var(--t-state) var(--ease);
 }
 /* Both words sit in the same cell, so Select and Cancel are the same width and nothing beside it moves. */
 .pick-btn { display: inline-grid; place-items: center; }
@@ -607,15 +604,15 @@ outline: none;
 .pick-btn > span { transition: opacity var(--t-state) var(--ease), visibility 0s linear 0s; }
 .pick-btn .pk-b, .pick-btn[aria-pressed="true"] .pk-a { opacity: 0; visibility: hidden; transition: opacity var(--t-state) var(--ease), visibility 0s linear var(--t-state); }
 .pick-btn[aria-pressed="true"] .pk-b { opacity: 1; visibility: visible; transition: opacity var(--t-state) var(--ease), visibility 0s linear 0s; }
-.pick-btn[aria-pressed="true"] { color: var(--amber-ink); border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
-.pick-btn:focus-visible { border-color: color-mix(in srgb, var(--amber) 65%, transparent); outline: none; }
+.pick-btn[aria-pressed="true"] { color: var(--amber-ink); background: linear-gradient(var(--tint), var(--tint)), var(--ctl); }
+.pick-btn:focus-visible { box-shadow: 0 0 0 2px var(--amber-ink); outline: none; }
 @media (hover: hover) and (pointer: fine) {
-  .pick-btn:hover { border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
+  .pick-btn:hover { background: linear-gradient(var(--tint), var(--tint)), var(--ctl); }
   .mover-row:not(:disabled):hover { background: rgba(var(--lift),.07); }
   .pick-off:hover { background: rgba(var(--lift),.12); }
   .pick-move:not(:disabled):hover, .mover-go:hover { filter: brightness(1.08); }
 }
-.pick-btn:active { background: rgba(var(--lift),.1); transition-duration: var(--t-press); }
+.pick-btn:active { background: linear-gradient(var(--tint-press), var(--tint-press)), var(--ctl); transition-duration: var(--t-press); }
 
 /* A ring on every picture while picking; a filled tick on the picked ones. */
 .picking .shot::after {
@@ -632,7 +629,8 @@ outline: none;
 /* A picked file stands back from its place, on the colour: seen at a glance on a dark picture and on a white page. */
 .shot > img, .shot > video { transition: transform var(--t-state) var(--ease); }
 .picking .shot.picked { background: color-mix(in srgb, var(--amber) 52%, var(--card)); }
-.picking .shot.picked > img, .picking .shot.picked > video { transform: scale(.84); border-radius: 8px; }
+@media (prefers-color-scheme: light) { .picking .shot.picked { background: var(--amber); } }
+.picking .shot.picked > img, .picking .shot.picked > video { transform: scale(.84); border-radius: var(--r-pic); }
 .picking .shot:active { filter: none; }
 .picking .shot.picked::after, .picking .some-picked .pick-all, .picking .all-picked .pick-all { animation: tick var(--t-state) var(--ease); }
 @keyframes tick { from { opacity: 0; transform: scale(.7); } }
@@ -660,7 +658,6 @@ outline: none;
   bottom: calc(18px + env(safe-area-inset-bottom));
   display: flex; align-items: center; gap: 8px; padding: 4px;
   border-radius: 999px; background: var(--raised);
-  border: 1px solid var(--line);
   box-shadow: var(--raised-shadow);
   animation: vfade var(--t-state) var(--ease);
 }
@@ -680,12 +677,12 @@ outline: none;
 }
 .pick-move, .mover-go {
   flex: none; height: 44px; padding: 0 22px; border-radius: 999px;
-  border: 1px solid transparent;
-  font-family: inherit; font-size: 16px; font-weight: 700; color: var(--on-primary);
+  border: 0;
+  font-family: inherit; font-size: 16px; font-weight: 600; color: var(--on-primary);
   background: var(--primary);
   cursor: pointer; touch-action: manipulation; transition: filter var(--t-state) var(--ease), opacity var(--t-state) var(--ease);
 }
-.pick-move:disabled { color: var(--soft); background: rgba(var(--lift),.08); border-color: transparent; cursor: default; }
+.pick-move:disabled { color: var(--soft); background: rgba(var(--lift),.08); cursor: default; }
 .pick-move:not(:disabled):active, .mover-go:active { filter: brightness(.9); transition-duration: var(--t-press); }
 
 /* The move panel: a sheet from the bottom on a phone, a card in the middle on a big screen
@@ -694,8 +691,8 @@ outline: none;
   position: fixed; z-index: 6; left: 0; right: 0; bottom: 0;
   display: flex; flex-direction: column;
   max-height: calc(100% - 56px - env(safe-area-inset-top)); overflow: hidden;
-  border-radius: 20px 20px 0 0; border-bottom: 0;
-  padding: 14px calc(18px + env(safe-area-inset-right)) 0 calc(18px + env(safe-area-inset-left));
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--raised-shadow);
+  padding: 14px calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));
   background: var(--raised);
   transform: translateY(105%); visibility: hidden;
   transition: transform var(--t-move) var(--ease), visibility 0s linear var(--t-move);
@@ -703,7 +700,6 @@ outline: none;
 .panel.mover[hidden] { display: none; }
 .panel.mover.open { transform: none; visibility: visible; transition: transform var(--t-move) var(--ease); }
 .panel.mover.over { z-index: 47; }
-.panel.mover.osmosis-sheet-card { border-bottom: 1px solid var(--line); }
 .panel.mover .grab {
   display: block; flex: none; width: 36px; height: 5px; margin: -4px auto 6px; border-radius: 3px;
   background: rgba(var(--lift),.24);
@@ -711,45 +707,48 @@ outline: none;
 .mover-head { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 44px; touch-action: none; }
 .panel.mover .sheet-x {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 44px; height: 44px; margin-right: -10px; border-radius: 50%;
-  color: var(--text); background: rgba(var(--lift),.07); border: 1px solid var(--line);
+  width: 44px; height: 44px; margin-right: -2px; border-radius: 50%;
+  color: var(--text); background: rgba(var(--lift),.09); border: 0;
   cursor: pointer; touch-action: manipulation;
 }
 .panel.mover .sheet-x svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
 .panel.mover .sheet-x:active { background: rgba(var(--lift),.16); transition-duration: var(--t-press); }
 .mover-new { flex: none; display: flex; gap: 8px; margin: 10px 0 12px; }
 #moverName {
-  flex: 1; min-width: 0; height: 46px; padding: 0 14px;
+  flex: 1; min-width: 0; height: 44px; padding: 0 14px;
   font-family: inherit; font-size: 16px; font-weight: 500; color: var(--text);
-  background: var(--ctl); border: 1px solid var(--line); border-radius: 12px; outline: none;
-  transition: border-color var(--t-state) var(--ease), box-shadow var(--t-state) var(--ease);
+  background: var(--ctl); border: 0; border-radius: var(--r-in); outline: none;
+  transition: box-shadow var(--t-state) var(--ease);
 }
 #moverName::placeholder { color: var(--soft); font-weight: 500; }
 #moverName:focus {
-  border-color: color-mix(in srgb, var(--amber) 65%, transparent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 14%, transparent);
+  box-shadow: 0 0 0 2px var(--amber-ink);
 }
-.mover-go { height: 46px; border-radius: 12px; }
 .mover-list {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  margin: 0 -10px; padding: 0 0 calc(16px + env(safe-area-inset-bottom));
+  padding: 0 0 calc(16px + env(safe-area-inset-bottom));
 }
+/* The rows of a sheet share one card. */
+.rows { border-radius: var(--r-card); overflow: hidden; background: var(--ctl); }
+.bin .mover-list { padding-top: 12px; }
+.rows:empty { display: none; }
 .mover-row {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 10px;
-  border: 0; border-radius: 12px; background: none; text-align: left;
+  position: relative; --at: 72px;
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 16px;
+  border: 0; background: none; text-align: left;
   font-family: inherit; color: var(--text); cursor: pointer; touch-action: manipulation;
   transition: background var(--t-state) var(--ease);
 }
-.mover-row + .mover-row, .bin-row + .bin-row { box-shadow: inset 0 1px 0 rgba(var(--lift),.08); }
 .mover-row:active { background: rgba(var(--lift),.1); transition-duration: var(--t-press); }
 .mover-row:focus-visible { background: rgba(var(--lift),.08); outline: none; }
-.mover-row:disabled { opacity: .4; cursor: default; }
+.mover-row:disabled { cursor: default; }
+.mover-row:disabled > * { opacity: .4; }
 .mover-pic {
-  flex: none; width: 44px; height: 44px; border-radius: 8px; overflow: hidden;
-  background: var(--ctl);
+  flex: none; width: 44px; height: 44px; border-radius: var(--r-pic); overflow: hidden;
+  background: rgba(var(--lift),.08);
 }
 .mover-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.mover-pic img.page { object-position: left top; background: #fff; outline: 1px solid rgba(50,25,80,.16); outline-offset: -1px; border-radius: 8px; }
+.mover-pic img.page { object-position: left top; background: #fff; }
 .mover-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 700; }
 .mover-row.bare .mover-label { color: var(--soft); }
 .mover-count { flex: none; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
@@ -765,9 +764,9 @@ outline: none;
   margin-bottom: 16px;
 }
 .tools { display: flex; gap: 8px; flex: 1; min-width: 240px; max-width: 460px; margin-left: auto; }
-.tools #search { flex: 1; height: 44px; }
+.tools #search { flex: 1; height: 44px; border-radius: var(--r-pill); }
 /* A magnifier says what the field is for, so its placeholder can be one short word that never gets cut. */
-#search { padding-left: 40px; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B3ABC7' stroke-width='2.2' stroke-linecap='round'><circle cx='10.5' cy='10.5' r='6'/><path d='M15 15l4.5 4.5'/></svg>"); background-repeat: no-repeat; background-position: 13px center; background-size: 18px 18px; }
+#search { padding-left: 42px; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B3ABC7' stroke-width='2.2' stroke-linecap='round'><circle cx='10.5' cy='10.5' r='6'/><path d='M15 15l4.5 4.5'/></svg>"); background-repeat: no-repeat; background-position: 15px center; background-size: 18px 18px; }
 #search::-webkit-search-decoration { -webkit-appearance: none; }
 /* Data-URI icons can't follow the text colour, so light mode names its own: the soft ink and the colour's ink. */
 @media (prefers-color-scheme: light) {
@@ -776,25 +775,27 @@ outline: none;
 
 
 #sort {
-  height: 44px; flex: none; padding: 0 34px 0 13px;
+  height: 44px; flex: none; padding: 0 36px 0 18px;
   font-family: inherit; font-size: 16px; font-weight: 500;
   color: var(--text);
   background-color: var(--ctl);
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B3ABC7' stroke-width='2.2' stroke-linecap='round'><path d='M6 9l6 6 6-6'/></svg>");
   background-repeat: no-repeat;
-  background-position: right 10px center;
+  background-position: right 14px center;
   background-size: 15px 15px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border: 0;
+  border-radius: var(--r-pill);
   -webkit-appearance: none; appearance: none;
   outline: none; cursor: pointer;
-  transition: border-color var(--t-state) var(--ease), background-color var(--t-state) var(--ease);
+  transition: box-shadow var(--t-state) var(--ease), background-color var(--t-state) var(--ease);
 }
-#sort:focus { border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
+#sort { --on: color-mix(in srgb, var(--amber) 22%, var(--ctl)); }
+@media (prefers-color-scheme: light) { #sort { --on: color-mix(in srgb, var(--brand-ink) 11%, var(--ctl)); } }
+#sort:focus-visible { box-shadow: 0 0 0 2px var(--amber-ink); }
 @media (hover: hover) and (pointer: fine) {
-    #sort:hover { border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
+    #sort:hover { background-color: var(--on); }
 }
-#sort:active { border-color: color-mix(in srgb, var(--amber) 55%, transparent); transition-duration: var(--t-press); }
+#sort:active { background-color: var(--on); transition-duration: var(--t-press); }
 #sort option { background: var(--raised); color: var(--text); }
 
 /* A batch is a section inside the library rather than a card of its own: seven
@@ -809,7 +810,7 @@ outline: none;
 .fold {
   flex: 1 1 auto; min-width: 0; min-height: 44px;
   display: flex; align-items: flex-start; gap: 10px;
-  margin-left: -8px; padding: 0 8px; border: 0; border-radius: 12px;
+  margin-left: -8px; padding: 0 8px; border: 0; border-radius: var(--r-in);
   background: none; color: var(--text); font-family: inherit; text-align: left;
   cursor: pointer; touch-action: manipulation;
   transition: background var(--t-state) var(--ease);
@@ -846,16 +847,15 @@ outline: none;
 
 .menu {
   position: fixed; z-index: 7; min-width: 206px; padding: 8px;
-  border-radius: 20px; background: var(--raised);
-  border: 1px solid var(--line);
+  border-radius: var(--r-sheet); background: var(--raised);
   box-shadow: var(--raised-shadow);
   transform-origin: top right; animation: grow var(--t-state) var(--ease);
 }
 .menu.up { transform-origin: bottom right; }
 @keyframes grow { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
 .menu-item {
-  display: block; width: 100%; min-height: 44px; padding: 0 12px;
-  border: 0; border-radius: 12px; background: none; text-align: left;
+  display: block; width: 100%; min-height: 44px; padding: 0 16px;
+  border: 0; border-radius: var(--r-pill); background: none; text-align: left;
   font-family: inherit; font-size: 16px; font-weight: 500; color: var(--text);
   cursor: pointer; touch-action: manipulation;
 }
@@ -869,9 +869,9 @@ outline: none;
 .rename {
   flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 14px;
   font-family: inherit; font-size: 20px; font-weight: 700; letter-spacing: -.025em; color: var(--text);
-  background: var(--ctl); border: 1px solid var(--amber-ink);
-  border-radius: 12px; outline: none;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 14%, transparent);
+  background: var(--ctl); border: 0;
+  border-radius: var(--r-in); outline: none;
+  box-shadow: 0 0 0 2px var(--amber-ink);
 }
 .menu-item:focus-visible { background: rgba(var(--lift),.08); outline: none; }
 .menu-item:active { background: rgba(var(--lift),.1); transition-duration: var(--t-press); }
@@ -890,7 +890,7 @@ outline: none;
 /* Edge to edge in tight rows, like the phone's own photo library: the pictures are the page. */
 .grid[hidden] { display: none; }
 .grid {
-  display: grid; gap: 3px;
+  display: grid; gap: 6px;
   grid-template-columns: repeat(auto-fill, minmax(clamp(104px, 15vw, 158px), 1fr));
 }
 
@@ -898,9 +898,10 @@ outline: none;
   position: relative; overflow: hidden;
   aspect-ratio: 1 / 1; width: 100%; min-width: 0;
   padding: 0; cursor: pointer;
-  border-radius: 8px;
+  border-radius: var(--r-in);
   border: 0;
   background: var(--ctl);
+  font-family: inherit;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   touch-action: manipulation;
   transition: filter var(--t-state) var(--ease), transform var(--t-state) var(--ease), box-shadow var(--t-state) var(--ease);
@@ -926,15 +927,14 @@ outline: none;
   display: flex; align-items: center; justify-content: center;
   color: var(--text);
   background: rgba(18,14,26,.66);
-  border: 1px solid rgba(var(--lift),.18);
 }
 .play svg { width: 10px; height: 10px; fill: currentColor; transform: translateX(1px); }
 
 /* A PDF's tile is the top of its first page; the small tag says it is a document. */
-.shot img.page { object-position: left top; background: #fff; outline: 1px solid rgba(50,25,80,.16); outline-offset: -1px; }
+.shot img.page { object-position: left top; background: #fff; }
 .kind {
   position: absolute; left: 8px; bottom: 8px;
-  height: 22px; padding: 0 7px; border-radius: 8px;
+  height: 22px; padding: 0 8px; border-radius: var(--r-pill);
   display: flex; align-items: center;
   font-size: 12px; font-weight: 700; letter-spacing: .06em; color: #fff;
   background: rgba(18,14,26,.72);
@@ -949,7 +949,7 @@ outline: none;
 .pdf-page { display: block; min-height: 0; flex: 0 1 auto; line-height: 0; }
 .viewer-stage .pdf-page img {
   display: block; max-width: min(100%, 560px); max-height: calc(100dvh - 240px); width: auto; height: auto;
-  margin: 0 auto; border-radius: 8px; background: #fff;
+  margin: 0 auto; border-radius: var(--r-pic); background: #fff;
   box-shadow: 0 18px 50px rgba(0,0,0,.5);
 }
 
@@ -981,9 +981,9 @@ outline: none;
 }
 /* Under "Could not load the library": the one way on when the first load failed. */
 .empty .retry {
-  display: block; min-height: 44px; margin: 14px auto 0; padding: 0 22px; border-radius: 12px;
-  border: 1px solid var(--line); background: var(--ctl);
-  font: inherit; font-size: 16px; font-weight: 700; color: var(--text);
+  display: block; min-height: 44px; margin: 14px auto 0; padding: 0 22px; border-radius: var(--r-pill);
+  border: 0; background: var(--ctl);
+  font: inherit; font-size: 16px; font-weight: 600; color: var(--text);
   cursor: pointer; touch-action: manipulation;
   transition: background var(--t-state) var(--ease);
 }
@@ -1004,7 +1004,7 @@ footer { align-items: center; }
 /* Recently deleted: shown only while something can still come back. */
 .bin-btn {
   flex: none; display: inline-flex; align-items: center; gap: 7px;
-  height: 44px; padding: 0 12px; margin: -8px -4px -8px 0; border-radius: 12px;
+  height: 44px; padding: 0 14px; margin: -8px -4px -8px 0; border-radius: var(--r-pill);
   font-family: inherit; font-size: 14px; font-weight: 500; color: var(--soft);
   background: none; border: 0; cursor: pointer; touch-action: manipulation;
   transition: background var(--t-state) var(--ease), color var(--t-state) var(--ease);
@@ -1019,10 +1019,10 @@ footer { align-items: center; }
 .bin-btn:focus-visible { background: rgba(var(--lift),.08); outline: none; }
 @media (hover: hover) and (pointer: fine) {
   .bin-btn:hover { color: var(--text); background: rgba(var(--lift),.07); }
-  .bin-put:not(:disabled):hover { background: rgba(var(--lift),.16); }
+  .bin-put:not(:disabled):hover { background: var(--tint-press); }
 }
 
-.bin-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 10px; }
+.bin-row { position: relative; --at: 72px; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px; }
 .bin-pic { display: flex; align-items: center; justify-content: center; color: var(--soft); }
 .bin-pic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
 .bin-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -1033,12 +1033,13 @@ footer { align-items: center; }
 .bin-days svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .bin-days.soon { color: var(--ember-ink); }
 .bin-put {
-  flex: none; height: 44px; padding: 0 14px; border-radius: 12px;
-  font-family: inherit; font-size: 14px; font-weight: 700; color: var(--amber-ink);
-  background: rgba(var(--lift),.08); border: 1px solid transparent;
+  position: relative; flex: none; height: 36px; padding: 0 14px; border-radius: var(--r-pill);
+  font-family: inherit; font-size: 14px; font-weight: 600; color: var(--amber-ink);
+  background: var(--tint); border: 0;
   cursor: pointer; touch-action: manipulation; transition: background var(--t-state) var(--ease), opacity var(--t-state) var(--ease);
 }
-.bin-put:active { background: rgba(var(--lift),.18); transition-duration: var(--t-press); }
+.bin-put::before { content: ''; position: absolute; inset: -4px 0; }   /* 44 to the finger */
+.bin-put:active { background: var(--tint-press); transition-duration: var(--t-press); }
 .bin-put:disabled { opacity: .5; cursor: default; }
 
 
@@ -1100,7 +1101,7 @@ footer { align-items: center; }
   flex: none; cursor: pointer; touch-action: manipulation;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   font-family: inherit; color: var(--text); text-decoration: none;
-  transition: background var(--t-state) var(--ease), border-color var(--t-state) var(--ease);
+  transition: background var(--t-state) var(--ease);
 }
 .viewer-icon svg, .viewer-tool svg {
   width: 22px; height: 22px; flex: none;
@@ -1109,7 +1110,7 @@ footer { align-items: center; }
 .viewer-icon {
   width: 44px; height: 44px; margin: -4px -4px -4px 0; border-radius: 50%;
   background: color-mix(in srgb, var(--raised) 92%, transparent);
-  border: 1px solid var(--line);
+  border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
 }
 .viewer-tools {
   position: absolute; z-index: 1; left: 50%; transform: translateX(-50%);
@@ -1117,13 +1118,12 @@ footer { align-items: center; }
   display: flex; gap: 4px; padding: 4px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--raised) 92%, transparent);
-  border: 1px solid var(--line);
   box-shadow: var(--raised-shadow);
 }
 .viewer-tool {
   min-width: 44px; height: 46px; padding: 0 18px; border-radius: 999px; border: 0;
   background: transparent;
-  font-size: 14px; font-weight: 700;
+  font-size: 14px; font-weight: 600;
 }
 .viewer-tool.danger { color: var(--ember-ink); }
 .viewer-icon:focus-visible, .viewer-tool:focus-visible {
@@ -1137,8 +1137,8 @@ footer { align-items: center; }
 /* The one thing to do with a file that has no picture of its own here: open it. */
 .viewer-btn {
   flex: none; display: inline-flex; align-items: center; justify-content: center;
-  height: 44px; padding: 0 20px; border-radius: 12px; border: 0;
-  font-family: inherit; font-size: 16px; font-weight: 700; text-decoration: none;
+  height: 44px; padding: 0 22px; border-radius: var(--r-pill); border: 0;
+  font-family: inherit; font-size: 16px; font-weight: 600; text-decoration: none;
   color: var(--on-primary); background: var(--primary);
   cursor: pointer; touch-action: manipulation; transition: filter var(--t-state) var(--ease);
 }
@@ -1154,25 +1154,20 @@ footer { align-items: center; }
   cursor: pointer;
   padding: 0; color: var(--text);
   background: color-mix(in srgb, var(--raised) 92%, transparent);
-  border: 1px solid var(--line);
-  transition: background var(--t-state) var(--ease), border-color var(--t-state) var(--ease);
+  border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+  transition: background var(--t-state) var(--ease);
 }
 .viewer-nav:focus-visible {
-  background: rgba(var(--lift),.13);
-  border-color: color-mix(in srgb, var(--amber) 55%, transparent);
-  outline: none;
+  background: var(--raised);
+  outline: 2px solid color-mix(in srgb, var(--amber) 70%, transparent);
 }
 @media (hover: hover) and (pointer: fine) {
     .viewer-nav:hover {
-      background: rgba(var(--lift),.13);
-      border-color: color-mix(in srgb, var(--amber) 55%, transparent);
-      outline: none;
+      background: color-mix(in srgb, var(--amber) 22%, var(--raised));
     }
 }
 .viewer-nav:active {
-  background: rgba(var(--lift),.13);
-  border-color: color-mix(in srgb, var(--amber) 55%, transparent);
-  outline: none;
+  background: color-mix(in srgb, var(--amber) 22%, var(--raised));
     transition-duration: var(--t-press);
 }
 .viewer-nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
@@ -1195,7 +1190,7 @@ footer { align-items: center; }
 .viewer { opacity: var(--drag-fade, 1); }
 .viewer-stage img, .viewer-stage video {
   max-width: 100%; max-height: 100%; object-fit: contain;
-  display: block; border-radius: 12px;
+  display: block; border-radius: var(--r-in);
   box-shadow: 0 30px 90px rgba(0,0,0,.6);
 }
 .fallback { margin: 0; text-align: center; line-height: 1.6; font-size: 16px; font-weight: 500; color: var(--soft); }
@@ -1216,7 +1211,7 @@ footer { align-items: center; }
   .tools { min-width: 0; max-width: none; margin-left: 0; }
   /* The sort is an icon here: the field keeps the room, and the list itself shows the order. */
   #sort { width: 44px; padding: 0; color: transparent; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B3ABC7' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M8 5v14M4.5 15.5 8 19l3.5-3.5M14 7h6M14 12h4.5M14 17h3'/></svg>"); background-position: center; background-size: 21px 21px; }
-  #sort.on { border-color: color-mix(in srgb, var(--amber) 55%, transparent); background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D8C6FD' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M8 5v14M4.5 15.5 8 19l3.5-3.5M14 7h6M14 12h4.5M14 17h3'/></svg>"); }
+  #sort.on { background-color: var(--on); background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D8C6FD' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M8 5v14M4.5 15.5 8 19l3.5-3.5M14 7h6M14 12h4.5M14 17h3'/></svg>"); }
   footer { flex-direction: column; gap: 4px; }
   .viewer-nav { width: 44px; height: 44px; }
   /* One line per heading: the name gives way first, the size tag keeps only its file count. */
@@ -1225,7 +1220,7 @@ footer { align-items: center; }
 @media (prefers-reduced-motion: reduce) {
   .field { animation: none; }
   .viewer { animation: none; }
-  .go, .shot, .fold { transition: background var(--t-state) var(--ease), border-color var(--t-state) var(--ease), color var(--t-state) var(--ease); }
+  .go, .shot, .fold { transition: background var(--t-state) var(--ease), color var(--t-state) var(--ease); }
   .go:focus-visible,
   .go:active,
   .shot:focus-visible,
@@ -1250,26 +1245,22 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
 @keyframes ghost { to { transform: translateX(66.667%); } }
 @media (prefers-reduced-motion: reduce) { i.g::after { animation: none; } }
 
-/* ── Phones: the library is the page ──
-   No card around it and no "Library" title under the app's own name: the pictures run edge to edge,
-   three to a row with hairline gaps, as in the Photos app. A card here cost 62px of every row's width. */
+/* ── The library is the page ──
+   No card around it, on any screen: the pictures stand on the page itself. */
+.panel.lib { padding: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; --ctl: var(--card); }
+.panel.lib::before { display: none; }
+
+/* On a phone there is no "Library" title under the app's own name either. The pictures stand on the page's own
+   margins, three to a row: many batches hold one or two files, which look like cut-off blocks run to the edge. */
 @media (max-width: 919px), (max-width: 1000px) and (max-height: 480px) and (orientation: landscape) {
-  .panel.lib, .panel.lib:focus-within {
-    padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible;
-    --ctl: var(--card);
-  }
-  .panel.lib::before { display: none; }
   .lib-head { margin-bottom: 20px; }
   .lib-head > .label { display: none; }
-  .grid { gap: 2px; margin: 0 calc(50% - 50vw); }
-  .shot, .more-tile { border-radius: 0; }
-  .shot:focus-visible, .more-tile:focus-visible { outline-offset: -2px; }
   .group + .group { margin-top: 28px; border-top: 0; padding-top: 0; }
 }
 
 /* Once files are chosen the big drop area becomes one slim "Add more" row, so the list and Upload
    move up into reach instead of sitting under 105pt of dashed box. */
-.add.has-files #drop { flex-direction: row; justify-content: center; gap: 8px; padding: 0 14px; min-height: 48px; }
+.add.has-files #drop { flex-direction: row; justify-content: center; gap: 8px; padding: 0 18px; min-height: 48px; border-radius: var(--r-pill); }
 .add.has-files .drop-icon { width: 20px; height: 20px; margin: 0; }
 .add.has-files #drop .big { font-size: 16px; font-weight: 700; }
 
@@ -1316,13 +1307,12 @@ html { --z: 1; }   /* not :root, which would outrank the html rules below that s
   .left .panel.add { flex: 1; display: flex; flex-direction: column; }
   .left .panel.add > * { flex: none; }
   .left #drop { flex: 1 0 auto; justify-content: center; }
-  .left .stage-list { max-height: clamp(106px, calc(100cqh - 480px), 268px); }
+  .left .stage-list { max-height: clamp(106px, calc(100cqh - 482px), 268px); }
   .left footer {
-    margin: 0; padding: 16px clamp(16px, 2.4vw, 22px); border-radius: 20px; flex-direction: column; align-items: stretch; gap: 12px;
-    background: var(--card); border: 1px solid var(--line); box-shadow: var(--card-shadow);
+    margin: 0; flex-direction: column; align-items: stretch; gap: 12px;
   }
-  .left #totals { display: flex; justify-content: space-between; font-size: 14px; font-weight: 500; }
-  .left .bin-btn { margin: 0; justify-content: center; background: var(--well); border: 1px solid var(--line); }
+  .left #totals { display: flex; justify-content: space-between; padding: 0 clamp(16px, 2.4vw, 22px); font-size: 14px; font-weight: 500; }
+  .left .bin-btn { margin: 0; justify-content: center; color: var(--text); background: var(--card); box-shadow: var(--card-shadow); }
 
   .group + .group { margin-top: 0; border-top: 0; padding-top: 0; }
 }
@@ -1354,19 +1344,18 @@ html { --z: 1; }   /* not :root, which would outrank the html rules below that s
   .lib-head { display: none; }
   #list { gap: 12px 18px; }
   .group + .group { margin-top: 0; }
-  .grid { margin: 0; gap: 3px; }
-  .shot, .more-tile { border-radius: 8px; }
+
   footer { flex-direction: row; margin-top: 14px; }
 
   /* The column of buttons. Each has its own place, so one that goes leaves the others where they are. */
   .tools { display: contents; }
   .tools #search, #sort, .pick-btn, .add-fab, .pick-off, .pick-move {
     position: fixed; z-index: 4; right: var(--edge-r); left: auto; width: var(--rail); height: 48px; box-sizing: border-box;
-    margin: 0; border-radius: 12px;
+    margin: 0; border-radius: var(--r-pill);
   }
   .tools #search, #sort, .pick-btn { background-color: var(--raised); }
   .add-fab {
-    bottom: var(--edge-b); transform: none; height: 60px; min-width: 0; padding: 0 4px; border-radius: 20px;
+    bottom: var(--edge-b); transform: none; height: 60px; min-width: 0; padding: 0 4px; border-radius: 50%;
     flex-direction: column; gap: 1px; font-size: 12px; line-height: 1.1; text-align: center;
   }
   .add-fab:active { transform: scale(.96); }
@@ -1376,15 +1365,15 @@ html { --z: 1; }   /* not :root, which would outrank the html rules below that s
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B3ABC7' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M8 5v14M4.5 15.5 8 19l3.5-3.5M14 7h6M14 12h4.5M14 17h3'/></svg>");
   }
   #sort.on {
-    border-color: color-mix(in srgb, var(--amber) 55%, transparent);
+    background-color: var(--on);
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D8C6FD' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M8 5v14M4.5 15.5 8 19l3.5-3.5M14 7h6M14 12h4.5M14 17h3'/></svg>");
   }
   .tools #search { bottom: calc(var(--edge-b) + 180px); flex: none; padding: 0; background-position: center; background-size: 22px 22px; cursor: pointer; }
   .tools #search::placeholder { color: transparent; }
   /* Typed in, or still filtering: the field, beside the name. */
   .tools #search:focus, .tools #search:not(:placeholder-shown) {
-    top: 3px; bottom: auto; left: calc(var(--edge-l) + 92px); right: var(--past-rail); width: auto; height: 44px; border-radius: 12px;
-    padding: 0 10px 0 40px; background-position: 13px center; background-size: 18px 18px; cursor: text; animation: vfade var(--t-state) var(--ease);
+    top: 3px; bottom: auto; left: calc(var(--edge-l) + 92px); right: var(--past-rail); width: auto; height: 44px;
+    padding: 0 14px 0 42px; background-position: 15px center; background-size: 18px 18px; cursor: text; animation: vfade var(--t-state) var(--ease);
   }
   .tools #search:focus::placeholder { color: var(--soft); }
 
@@ -1394,9 +1383,9 @@ html { --z: 1; }   /* not :root, which would outrank the html rules below that s
   .pickbar > * { animation: vfade var(--t-state) var(--ease); }
   .pickbar.out > * { animation: vout var(--t-out) var(--ease-out) forwards; }
   .picking .pick-btn { opacity: 0; pointer-events: none; }
-  .pick-off { bottom: calc(var(--edge-b) + 68px); background: var(--raised); border: 1px solid var(--line); }
-  .pick-move { bottom: var(--edge-b); height: 60px; padding: 0; border-radius: 20px; }
-  .pick-move:disabled { color: var(--soft); background: var(--raised); border-color: rgba(var(--lift),.12); }
+  .pick-off { bottom: calc(var(--edge-b) + 68px); background: var(--raised); }
+  .pick-move { bottom: var(--edge-b); height: 60px; padding: 0; border-radius: 50%; }
+  .pick-move:disabled { color: var(--soft); background: var(--raised); }
   .pick-count { position: fixed; z-index: 4; top: 0; right: var(--past-rail); line-height: 44px; text-align: right; }
 
   .toast { left: auto; right: var(--past-rail); bottom: var(--edge-b); max-width: calc(100% - var(--past-rail) - var(--edge-l)); transform: translate(0, 8px); }
@@ -1404,7 +1393,7 @@ html { --z: 1; }   /* not :root, which would outrank the html rules below that s
   .signedout { left: auto; right: var(--edge-r); bottom: var(--edge-b); margin: 0; max-width: 440px; }
 
   /* Sheets: a panel on the right edge (osmosis-sheet.js), its cross in the lower corner. */
-  .panel.add.sheet.osmosis-sheet-side, .panel.mover.osmosis-sheet-side { padding: 12px var(--edge-r) 0 20px; border: 0; border-left: 1px solid var(--line); }
+  .panel.add.sheet.osmosis-sheet-side, .panel.mover.osmosis-sheet-side { padding: 12px var(--edge-r) 0 20px; }
   .osmosis-sheet-side .grab { display: none; }
   .osmosis-sheet-side .add-head, .osmosis-sheet-side .mover-head { min-height: 40px; }
   .panel.osmosis-sheet-side.osmosis-sheet-side .sheet-x { position: absolute; z-index: 2; right: var(--edge-r); bottom: var(--edge-b); margin: 0; width: 48px; height: 48px; background: color-mix(in srgb, var(--text) 12%, var(--raised)); }
@@ -1425,12 +1414,12 @@ html { --z: 1; }   /* not :root, which would outrank the html rules below that s
   /* The picture has the whole height; what is done with it stands where the buttons were, the cross lowest. */
   .viewer { --bar: 0px; --tools: 0px; padding: 0 var(--past-rail) 0 var(--edge-l); }
   .viewer-bar { z-index: 2; top: 8px; left: var(--edge-l); right: var(--past-rail); padding: 0; gap: 0; pointer-events: none; }
-  .viewer-name { flex: 0 1 auto; padding: 0 12px; line-height: 30px; border-radius: 8px 0 0 8px; background: rgba(9,6,14,.62); color: #F1EDF7; }
-  .viewer-pos { padding-right: 12px; line-height: 30px; border-radius: 0 8px 8px 0; background: rgba(9,6,14,.62); }
+  .viewer-name { flex: 0 1 auto; padding: 0 12px; line-height: 30px; border-radius: 15px 0 0 15px; background: rgba(9,6,14,.62); color: #F1EDF7; }
+  .viewer-pos { padding-right: 12px; line-height: 30px; border-radius: 0 15px 15px 0; background: rgba(9,6,14,.62); }
   .viewer-pos, .viewer-name span + span { color: #C9C2DA; }
-  .viewer-icon { position: fixed; right: var(--edge-r); bottom: var(--edge-b); width: var(--rail); height: 60px; margin: 0; border-radius: 20px; pointer-events: auto; }
-  .viewer-tools { left: auto; right: var(--edge-r); bottom: calc(var(--edge-b) + 68px); transform: none; flex-direction: column-reverse; gap: 8px; padding: 0; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .viewer-tool { width: var(--rail); height: 56px; padding: 0; flex-direction: column; gap: 2px; border-radius: 12px; font-size: 12px; background: rgba(var(--lift),.07); border: 1px solid var(--line); }
+  .viewer-icon { position: fixed; right: var(--edge-r); bottom: var(--edge-b); width: var(--rail); height: 60px; margin: 0; border-radius: 50%; pointer-events: auto; }
+  .viewer-tools { left: auto; right: var(--edge-r); bottom: calc(var(--edge-b) + 68px); transform: none; flex-direction: column-reverse; gap: 8px; padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .viewer-tool { width: var(--rail); height: 56px; padding: 0; flex-direction: column; gap: 2px; border-radius: var(--r-in); font-size: 12px; background: color-mix(in srgb, var(--raised) 92%, transparent); }
   .viewer-stage img, .viewer-stage video { border-radius: 0; }
   .pdf-view { flex-direction: row; justify-content: flex-end; gap: 24px; }
   .viewer-stage .pdf-page img { max-height: calc(100dvh - 24px); }
