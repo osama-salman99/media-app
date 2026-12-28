@@ -42,6 +42,9 @@ osmosis:
     app-name: Media
     public-paths: /manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png,/startup-dark.png
     csrf-ignore-patterns: /api/**
+    page-policy:
+      # PageController's page, which stands outside static/: only the scripts written in it run.
+      pages: classpath:/index.html
 
 app:
   media:
