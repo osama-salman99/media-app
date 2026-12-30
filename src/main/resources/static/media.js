@@ -343,7 +343,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     function show(extra) {
       // Files added while it runs join the end of the queue, so both totals are read each time.
       var total = sent + stagedBytes(), n = saved + staged.length;
-      fill.style.transform = 'translateX(' + (total ? Math.min(0, (sent + extra) / total * 100 - 100) : 0) + '%)';
+      fill.style.setProperty('--slide-x', (total ? Math.min(0, (sent + extra) / total * 100 - 100) : 0) + '%');
       parts(els.upload, ['Uploading ' + (saved + 1) + ' of ' + n]);
       els.addFabText.textContent = Math.floor(total ? Math.min(100, (sent + extra) / total * 100) : 100) + '%';
       say(bytes(sent + extra) + ' of ' + bytes(total) + ' sent');
@@ -352,7 +352,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     function stop(msg) {
       sending = false;
       els.bar.style.display = 'none';
-      fill.style.transform = '';
+      fill.style.removeProperty('--slide-x');
       renderStage();
       if (saved) refresh();
       say(msg, 'err');
@@ -362,7 +362,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     function finished() {
       sending = false;
       els.bar.style.display = 'none';
-      fill.style.transform = '';
+      fill.style.removeProperty('--slide-x');
       renderStage();
       say('Uploaded ' + plural(saved, 'file') + '.', 'ok');
       revealNext = true;
@@ -509,13 +509,38 @@ document.addEventListener('touchstart', function () {}, { passive: true });
   function tileKey(g, f) { return (g.slug || 'unlabelled') + '\u0000' + f.name + '\u0000' + f.size; }
   // The same few timings as the stylesheet (--t-state, --t-out, --t-move): one curve to arrive, a quicker one to leave.
   var EASE = 'cubic-bezier(.2,.8,.2,1)', LEAVE = 'cubic-bezier(.4,0,1,1)', STATE = 180, OUT = 160, MOVE = 300;
+  // Moves, fades or shrinks a part, painted by the numbers in the stylesheet (which says why). Frames hold show (0 to 1), y
+  // (px), shrink (1 = full size) and h (its height, px). An iPhone never flashes and runs the real move smoother: it gets that.
+  var SMOOTH = window.CSS && CSS.supports('-webkit-touch-callout', 'none');
+  var PAINT = { show: ['opacity', 'var(--show)', '--show', ''], y: ['translate', '0 var(--slide-y)', '--slide-y', 'px'], shrink: ['scale', 'var(--shrink)', '--shrink', ''] };
+  function paintMove(el, frames, opts) {
+    // A move cut off by another takes its styles with it first: the next may not use the same ones.
+    if (el._paint) { var last = el._paint; last.clear(); last.cancel(); }
+    var keys = Object.keys(PAINT).filter(function (k) { return k in frames[0]; });
+    if (!SMOOTH) keys.forEach(function (k) { el.style[PAINT[k][0]] = PAINT[k][1]; });
+    var a = el.animate(frames.map(function (f) {
+      var out = {};
+      if ('h' in f) out.height = f.h + 'px';
+      keys.forEach(function (k) {
+        if (SMOOTH) out[PAINT[k][0]] = k === 'y' ? '0 ' + f.y + 'px' : f[k];
+        else out[PAINT[k][2]] = f[k] + PAINT[k][3];
+      });
+      return out;
+    }), opts);
+    el._paint = a;
+    a.clear = clear;
+    function clear() { if (el._paint === a) { el._paint = null; if (!SMOOTH) keys.forEach(function (k) { el.style[PAINT[k][0]] = ''; }); } }
+    a.addEventListener('cancel', clear);
+    if (opts.fill !== 'forwards') a.addEventListener('finish', clear);
+    return a;
+  }
   // A box opening (to its height) or closing (to nothing); then() runs when it is done.
   function heightTo(el, open, then) {
     var h = el.offsetHeight;
     el.style.overflow = 'hidden';
-    var a = el.animate(open
-      ? [{ height: '0px', opacity: 0 }, { height: h + 'px', opacity: 1 }]
-      : [{ height: h + 'px' }, { height: '0px' }],   // closing clips, so what stays never dims
+    var a = paintMove(el, open
+      ? [{ h: 0, show: 0 }, { h: h, show: 1 }]
+      : [{ h: h }, { h: 0 }],   // closing clips, so what stays never dims
       { duration: MOVE, easing: EASE, fill: 'forwards' });
     // Held at its end until then() has put the box in its final state, so it never flashes back.
     a.onfinish = function () { if (then) then(); a.cancel(); };
@@ -604,9 +629,9 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (still()) return;
     below.forEach(function (el, i) {
       var d = tops[i] - el.getBoundingClientRect().top;
-      if (d) el.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], { duration: MOVE, easing: EASE });
+      if (d) paintMove(el, [{ y: d }, { y: 0 }], { duration: MOVE, easing: EASE });
     });
-    was.forEach(function (el) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MOVE, easing: EASE }); });
+    was.forEach(function (el) { paintMove(el, [{ show: 0 }, { show: 1 }], { duration: MOVE, easing: EASE }); });
   }
   // Every batch on screen again, after the columns, a search or picking changed what a preview holds. With
   // "smooth" (Select and Cancel) it moves like a "+N" tap: pictures that come back fade in and the batches below
@@ -634,7 +659,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     function slide() {
       moving.forEach(function (el, i) {
         var top = el.getBoundingClientRect().top, d = tops[i] - top;
-        if (d && Math.min(top, tops[i]) < view) el.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], { duration: MOVE, easing: EASE });
+        if (d && Math.min(top, tops[i]) < view) paintMove(el, [{ y: d }, { y: 0 }], { duration: MOVE, easing: EASE });
       });
     }
     // Pictures going back behind a "+N" tile (Cancel) fade out where they are first, then the list closes up.
@@ -644,7 +669,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     if (going.length) {
       var tiles = [].slice.call(els.list.querySelectorAll('.grid > .more-tile'));
       tiles.forEach(function (el) { el.style.display = 'none'; });
-      var fades = going.map(function (el) { return el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: OUT, easing: LEAVE, fill: 'forwards' }); });
+      var fades = going.map(function (el) { return paintMove(el, [{ show: 1 }, { show: 0 }], { duration: OUT, easing: LEAVE, fill: 'forwards' }); });
       fades[0].finished.catch(function () {}).then(function () {
         if (gen !== repeekGen) {   // Select again (or a new layout) before the fade ended: that one decides
           fades.forEach(function (f) { f.cancel(); });
@@ -653,14 +678,14 @@ document.addEventListener('touchstart', function () {}, { passive: true });
         }
         tops = moving.map(function (el) { return el.getBoundingClientRect().top; });
         going.forEach(function (el, i) { el.classList.add('over'); fades[i].cancel(); });
-        tiles.forEach(function (el) { el.style.display = ''; if (onScreen(el)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: STATE, easing: EASE }); });
+        tiles.forEach(function (el) { el.style.display = ''; if (onScreen(el)) paintMove(el, [{ show: 0 }, { show: 1 }], { duration: STATE, easing: EASE }); });
         slide();
       });
       return;
     }
     slide();
     hidden.forEach(function (el) {
-      if (!el.classList.contains('over') && onScreen(el)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MOVE, easing: EASE });
+      if (!el.classList.contains('over') && onScreen(el)) paintMove(el, [{ show: 0 }, { show: 1 }], { duration: MOVE, easing: EASE });
     });
   }
   var lastCols = 0;
@@ -820,7 +845,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
       grow.forEach(function (sec) { heightTo(sec, true); });
       fresh.forEach(function (el) {
         if (grow.indexOf(el.closest('.group')) >= 0) return;   // its whole batch grows in
-        el.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }],
+        paintMove(el, [{ show: 0, shrink: .92 }, { show: 1, shrink: 1 }],
           { duration: MOVE, easing: EASE });
       });
     }
@@ -928,7 +953,7 @@ document.addEventListener('touchstart', function () {}, { passive: true });
     var gone = menu.el;
     gone.style.pointerEvents = 'none';
     if (still()) gone.remove();
-    else gone.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: OUT, easing: LEAVE, fill: 'forwards' }).onfinish = function () { gone.remove(); };
+    else paintMove(gone, [{ show: 1, shrink: 1 }, { show: 0, shrink: .97 }], { duration: OUT, easing: LEAVE, fill: 'forwards' }).onfinish = function () { gone.remove(); };
     menu.from.setAttribute('aria-expanded', 'false');
     menu = null;
   }

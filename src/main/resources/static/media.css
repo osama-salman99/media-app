@@ -100,6 +100,22 @@
   }
 }
 
+/* Nothing flashes as it moves. For as long as a part moves by transform, opacity, filter or scale, the browser cuts the page
+   into new drawings, that part and whatever lies over it, and on a tablet a new drawing can be missing for a frame or two.
+   So the large parts (the sheets, what dims the page behind them, the viewer) have a drawing of their own for as long as
+   they are there (will-change), and everything small moves by one of these numbers, which only paint. PageLayersTest keeps
+   the page to this. */
+@property --show { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --shrink { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --bright { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --slide-x { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
+@property --slide-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+
+@supports not (-webkit-touch-callout: none) {
+  .panel.mover, .panel.add.sheet { will-change: transform; }   /* not on an iPhone, which chops live text on a drawing of its own */
+}
+
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 html { background: var(--night); }
@@ -229,9 +245,9 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 .panel::before {
   content: ''; position: absolute; z-index: -1; inset: -40%;
   background: radial-gradient(50% 50% at 30% 110%, var(--amber) 0%, transparent 68%);
-  opacity: .07; transition: opacity var(--t-state) var(--ease);
+  opacity: var(--show); --show: .07; transition: --show var(--t-state) var(--ease);
 }
-.panel:focus-within::before { opacity: .12; }
+.panel:focus-within::before { --show: .12; }
 
 .label { font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; color: var(--text); }
 
@@ -245,18 +261,18 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
 .add-fab { display: none; }
 .scrim {
   position: fixed; inset: 0; z-index: 5;
-  background: rgba(6,4,10,.55);
-  animation: vfade var(--t-state) var(--ease);
+  background: rgba(6,4,10,.55); will-change: opacity;
+  animation: dim-in var(--t-state) var(--ease);
 }
 .scrim.over { z-index: 46; }
-.scrim.out { animation: vout var(--t-out) var(--ease-out) forwards; pointer-events: none; }
+.scrim.out { animation: dim-out var(--t-out) var(--ease-out) forwards; pointer-events: none; }
 .scrim[hidden] { display: none; }
 @media (max-width: 919px), (max-width: 1000px) and (max-height: 480px) and (orientation: landscape) {
   /* Room under the last row of photos for the Add button. */
   #page { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
 
   .add-fab {
-    position: fixed; z-index: 4; left: 50%; transform: translateX(-50%);
+    position: fixed; z-index: 4; left: 50%; translate: -50% 0; scale: var(--shrink); opacity: var(--show);
     bottom: calc(18px + env(safe-area-inset-bottom));
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     height: 52px; min-width: 128px; padding: 0 24px; border-radius: 999px;
@@ -264,13 +280,13 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
     color: var(--on-primary); background: var(--primary);
     border: 0; cursor: pointer; touch-action: manipulation;
     box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 2px 6px rgba(20,10,35,.35), 0 14px 32px -8px rgba(20,10,35,.6);
-    transition: transform var(--t-state) var(--ease), opacity var(--t-state) var(--ease);
+    transition: --shrink var(--t-state) var(--ease), --show var(--t-state) var(--ease);
     font-variant-numeric: tabular-nums;
   }
   .add-fab svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
-  .add-fab:active { transform: translateX(-50%) scale(.96); transition-duration: var(--t-press); }
+  .add-fab:active { --shrink: .96; transition-duration: var(--t-press); }
   .add-fab:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
-  .sheet-open .add-fab { opacity: 0; pointer-events: none; }
+  .sheet-open .add-fab { --show: 0; pointer-events: none; }
 
   /* Until the script has turned it into the sheet, the panel stays out of the page, so the library
      doesn't open lower down and then jump up. */
@@ -307,22 +323,23 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   background: var(--raised);
   box-shadow: var(--raised-shadow);
   font-size: 14px; font-weight: 500; color: var(--text); text-align: center;
-  opacity: 0; transform: translate(-50%, 8px); pointer-events: none; visibility: hidden;
-  transition: opacity var(--t-state) var(--ease), transform var(--t-state) var(--ease), visibility 0s var(--t-state);
+  opacity: var(--show); --show: 0; transform: translateX(-50%); translate: 0 var(--slide-y); --slide-y: 8px;
+  pointer-events: none; visibility: hidden;
+  transition: --show var(--t-state) var(--ease), --slide-y var(--t-state) var(--ease), visibility 0s var(--t-state);
 }
 .toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toast.act { padding: 6px 6px 6px 20px; }
 .toast.err { color: var(--ember-ink); }
-.toast.show { opacity: 1; transform: translate(-50%, 0); visibility: visible; transition: opacity var(--t-state) var(--ease), transform var(--t-state) var(--ease); }
+.toast.show { --show: 1; --slide-y: 0px; visibility: visible; transition: --show var(--t-state) var(--ease), --slide-y var(--t-state) var(--ease); }
 .toast.show.act { pointer-events: auto; }
 .toast-undo {
   flex: none; min-height: 44px; min-width: 64px; padding: 0 18px; border-radius: var(--r-pill); border: 0;
   font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation;
   color: var(--on-primary); background: var(--primary);
-  transition: filter var(--t-state) var(--ease);
+  filter: brightness(var(--bright)); transition: --bright var(--t-state) var(--ease);
 }
-.toast-undo:active { filter: brightness(.9); }
-@media (hover: hover) and (pointer: fine) { .toast-undo:hover { filter: brightness(1.08); } }
+.toast-undo:active { --bright: .9; }
+@media (hover: hover) and (pointer: fine) { .toast-undo:hover { --bright: 1.08; } }
 @media (max-width: 919px), (max-width: 1000px) and (max-height: 480px) and (orientation: landscape) {
   .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
@@ -345,10 +362,10 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   flex: none; min-height: 44px; padding: 0 18px; border-radius: var(--r-pill); border: 0;
   font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation;
   color: var(--on-primary); background: var(--primary);
-  transition: filter var(--t-state) var(--ease);
+  filter: brightness(var(--bright)); transition: --bright var(--t-state) var(--ease);
 }
-.signedout button:active { filter: brightness(.9); }
-@media (hover: hover) and (pointer: fine) { .signedout button:hover { filter: brightness(1.08); } }
+.signedout button:active { --bright: .9; }
+@media (hover: hover) and (pointer: fine) { .signedout button:hover { --bright: 1.08; } }
 .signed-out .add-fab { display: none; }
 @media (max-width: 919px) and (prefers-reduced-motion: reduce), (max-width: 1000px) and (max-height: 480px) and (orientation: landscape) and (prefers-reduced-motion: reduce) {
   .panel.add.sheet, .panel.add.sheet.open { transition: none; }
@@ -438,10 +455,10 @@ html.ios-app header { padding-top: calc(clamp(20px, 4vw, 44px) + max(env(safe-ar
   display: flex; align-items: flex-end; justify-content: center; padding-bottom: 26px;
   border: 2px dashed var(--amber-ink); border-radius: var(--r-sheet);
   background: color-mix(in srgb, var(--amber) 7%, transparent);
-  opacity: 0; visibility: hidden;
-  transition: opacity var(--t-state) var(--ease), visibility 0s linear var(--t-state), border-color var(--t-state) var(--ease), background var(--t-state) var(--ease);
+  opacity: var(--show); --show: 0; visibility: hidden;
+  transition: --show var(--t-state) var(--ease), visibility 0s linear var(--t-state), border-color var(--t-state) var(--ease), background var(--t-state) var(--ease);
 }
-body.dragging .dropzone { opacity: 1; visibility: visible; transition: opacity var(--t-state) var(--ease), border-color var(--t-state) var(--ease), background var(--t-state) var(--ease); }
+body.dragging .dropzone { --show: 1; visibility: visible; transition: --show var(--t-state) var(--ease), border-color var(--t-state) var(--ease), background var(--t-state) var(--ease); }
 .dropzone.on-batch { border-color: transparent; background: transparent; }
 .dropzone-chip {
   display: inline-flex; align-items: center; gap: 8px;
@@ -530,7 +547,8 @@ body.dragging .dropzone { opacity: 1; visibility: visible; transition: opacity v
   color: #120E1A;
   background: var(--primary);
   cursor: pointer; touch-action: manipulation;
-  transition: background var(--t-state) var(--ease), box-shadow var(--t-state) var(--ease), transform var(--t-state) var(--ease);
+  transition: background var(--t-state) var(--ease), box-shadow var(--t-state) var(--ease), --shrink var(--t-state) var(--ease);
+  scale: var(--shrink);
 }
 .go:focus-visible {
   background: var(--amber);
@@ -548,11 +566,11 @@ outline: none;
 }
 .go:focus-visible { box-shadow: 0 0 0 2px var(--text); }
 /* Touch: a finger has no hover, so the press carries the feedback. */
-.go:active { transform: scale(.98); transition-duration: var(--t-press); }
+.go:active { --shrink: .98; transition-duration: var(--t-press); }
 /* Nothing staged is the resting state, not an error — so it goes quiet rather
    than looking broken. */
 .go:disabled {
-  cursor: default; transform: none; box-shadow: none;
+  cursor: default; --shrink: 1; box-shadow: none;
   color: var(--soft);
   background: rgba(var(--lift),.08);
 }
@@ -564,9 +582,9 @@ outline: none;
   background: rgba(var(--lift),.08);
 }
 .bar-progress > div {
-  height: 100%; transform: translateX(-100%); border-radius: var(--r-pill);
+  height: 100%; translate: var(--slide-x); --slide-x: -100%; border-radius: var(--r-pill);
   background: var(--amber-ink);
-  transition: transform var(--t-state) linear;
+  transition: --slide-x var(--t-state) linear;
 }
 
 /* Tinted strips, because
@@ -601,16 +619,16 @@ outline: none;
 /* Both words sit in the same cell, so Select and Cancel are the same width and nothing beside it moves. */
 .pick-btn { display: inline-grid; place-items: center; }
 .pick-btn > span { grid-area: 1 / 1; }
-.pick-btn > span { transition: opacity var(--t-state) var(--ease), visibility 0s linear 0s; }
-.pick-btn .pk-b, .pick-btn[aria-pressed="true"] .pk-a { opacity: 0; visibility: hidden; transition: opacity var(--t-state) var(--ease), visibility 0s linear var(--t-state); }
-.pick-btn[aria-pressed="true"] .pk-b { opacity: 1; visibility: visible; transition: opacity var(--t-state) var(--ease), visibility 0s linear 0s; }
+.pick-btn > span { opacity: var(--show); transition: --show var(--t-state) var(--ease), visibility 0s linear 0s; }
+.pick-btn .pk-b, .pick-btn[aria-pressed="true"] .pk-a { --show: 0; visibility: hidden; transition: --show var(--t-state) var(--ease), visibility 0s linear var(--t-state); }
+.pick-btn[aria-pressed="true"] .pk-b { --show: 1; visibility: visible; transition: --show var(--t-state) var(--ease), visibility 0s linear 0s; }
 .pick-btn[aria-pressed="true"] { color: var(--amber-ink); background: linear-gradient(var(--tint), var(--tint)), var(--ctl); }
 .pick-btn:focus-visible { box-shadow: 0 0 0 2px var(--amber-ink); outline: none; }
 @media (hover: hover) and (pointer: fine) {
   .pick-btn:hover { background: linear-gradient(var(--tint), var(--tint)), var(--ctl); }
   .mover-row:not(:disabled):hover { background: rgba(var(--lift),.07); }
   .pick-off:hover { background: rgba(var(--lift),.12); }
-  .pick-move:not(:disabled):hover, .mover-go:hover { filter: brightness(1.08); }
+  .pick-move:not(:disabled):hover, .mover-go:hover { --bright: 1.08; }
 }
 .pick-btn:active { background: linear-gradient(var(--tint-press), var(--tint-press)), var(--ctl); transition-duration: var(--t-press); }
 
@@ -627,22 +645,22 @@ outline: none;
   background: var(--amber) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23120E1A' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M6.5 12.5l3.5 3.5 7.5-8'/></svg>") center / 16px no-repeat;
 }
 /* A picked file stands back from its place, on the colour: seen at a glance on a dark picture and on a white page. */
-.shot > img, .shot > video { transition: transform var(--t-state) var(--ease); }
+.shot > img, .shot > video { scale: var(--shrink); transition: --shrink var(--t-state) var(--ease); }
 .picking .shot.picked { background: color-mix(in srgb, var(--amber) 52%, var(--card)); }
 @media (prefers-color-scheme: light) { .picking .shot.picked { background: var(--amber); } }
-.picking .shot.picked > img, .picking .shot.picked > video { transform: scale(.84); border-radius: var(--r-pic); }
-.picking .shot:active { filter: none; }
-.picking .shot.picked::after, .picking .some-picked .pick-all, .picking .all-picked .pick-all { animation: tick var(--t-state) var(--ease); }
-@keyframes tick { from { opacity: 0; transform: scale(.7); } }
+.picking .shot.picked > img, .picking .shot.picked > video { --shrink: .84; border-radius: var(--r-pic); }
+.picking .shot:active::before { background-color: transparent; }
+.picking .shot.picked::after, .picking .some-picked .pick-all, .picking .all-picked .pick-all { opacity: var(--show); scale: var(--shrink); animation: tick var(--t-state) var(--ease); }
+@keyframes tick { from { --show: 0; --shrink: .7; } }
 /* The dots give way to the batch's pick circle in the same place, so the name keeps its width. */
 .head { position: relative; }
-.more { transition: color var(--t-state) var(--ease), background var(--t-state) var(--ease), opacity var(--t-state) var(--ease), visibility 0s linear 0s; }
-.picking .more { visibility: hidden; opacity: 0; transition: opacity var(--t-state) var(--ease), visibility 0s linear var(--t-state); }
+.more { transition: color var(--t-state) var(--ease), background var(--t-state) var(--ease), --show var(--t-state) var(--ease), visibility 0s linear 0s; opacity: var(--show); }
+.picking .more { visibility: hidden; --show: 0; transition: --show var(--t-state) var(--ease), visibility 0s linear var(--t-state); }
 
 /* On a batch's name while picking: all of it picked, some of it, or none. */
 .pick-all { display: none; }
 .picking .pick-all {
-  display: block; animation: vfade var(--t-state) var(--ease); position: absolute; right: 2px; top: 50%; margin-top: -12px;
+  display: block; opacity: var(--show); animation: vfade var(--t-state) var(--ease); position: absolute; right: 2px; top: 50%; margin-top: -12px;
   width: 24px; height: 24px; border-radius: 50%; box-sizing: border-box;
   border: 2px solid rgba(var(--lift),.5);
 }
@@ -659,11 +677,11 @@ outline: none;
   display: flex; align-items: center; gap: 8px; padding: 4px;
   border-radius: 999px; background: var(--raised);
   box-shadow: var(--raised-shadow);
-  animation: vfade var(--t-state) var(--ease);
+  opacity: var(--show); animation: vfade var(--t-state) var(--ease);
 }
 .pickbar[hidden] { display: none; }
 .pickbar.out { animation: vout var(--t-out) var(--ease-out) forwards; pointer-events: none; }
-.picking .add-fab { opacity: 0; pointer-events: none; }
+.picking .add-fab { --show: 0; pointer-events: none; }
 .pick-off {
   flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0;
   display: inline-flex; align-items: center; justify-content: center;
@@ -680,10 +698,10 @@ outline: none;
   border: 0;
   font-family: inherit; font-size: 16px; font-weight: 600; color: var(--on-primary);
   background: var(--primary);
-  cursor: pointer; touch-action: manipulation; transition: filter var(--t-state) var(--ease), opacity var(--t-state) var(--ease);
+  cursor: pointer; touch-action: manipulation; filter: brightness(var(--bright)); transition: --bright var(--t-state) var(--ease);
 }
 .pick-move:disabled { color: var(--soft); background: rgba(var(--lift),.08); cursor: default; }
-.pick-move:not(:disabled):active, .mover-go:active { filter: brightness(.9); transition-duration: var(--t-press); }
+.pick-move:not(:disabled):active, .mover-go:active { --bright: .9; transition-duration: var(--t-press); }
 
 /* The move panel: a sheet from the bottom on a phone, a card in the middle on a big screen
    (the shared osmosis-sheet.js). Over the viewer when it was opened from there. */
@@ -819,10 +837,10 @@ outline: none;
 .chev {
   flex: none; width: 9px; height: 9px; margin-top: 12.5px;
   border-right: 2px solid var(--soft); border-bottom: 2px solid var(--soft);
-  transform: rotate(45deg);
-  transition: transform var(--t-state) var(--ease);
+  rotate: var(--turn); --turn: 45deg;
+  transition: --turn var(--t-state) var(--ease);
 }
-.fold.closed .chev { transform: rotate(-45deg); margin-top: 12.5px; }
+.fold.closed .chev { --turn: -45deg; margin-top: 12.5px; }
 .fold .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fold:focus-visible { background: rgba(var(--lift),.06); outline: none; }
 @media (hover: hover) and (pointer: fine) {
@@ -849,10 +867,10 @@ outline: none;
   position: fixed; z-index: 7; min-width: 206px; padding: 8px;
   border-radius: var(--r-sheet); background: var(--raised);
   box-shadow: var(--raised-shadow);
-  transform-origin: top right; animation: grow var(--t-state) var(--ease);
+  transform-origin: top right; opacity: var(--show); scale: var(--shrink); animation: grow var(--t-state) var(--ease);
 }
 .menu.up { transform-origin: bottom right; }
-@keyframes grow { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { --show: 0; --shrink: .94; } }
 .menu-item {
   display: block; width: 100%; min-height: 44px; padding: 0 16px;
   border: 0; border-radius: var(--r-pill); background: none; text-align: left;
@@ -861,7 +879,7 @@ outline: none;
 }
 .menu-item.danger { color: var(--ember-ink); }
 /* The second step of deleting a batch: the item fills red and says how many files go. White on this red reads at 5:1. */
-.menu-item.danger.sure { background: #C8341E; color: #fff; font-weight: 700; animation: vfade var(--t-state) var(--ease); }
+.menu-item.danger.sure { background: #C8341E; color: #fff; font-weight: 700; opacity: var(--show); animation: vfade var(--t-state) var(--ease); }
 
 /* Renaming: the batch's name turns into a field in the same place, its dots step aside. */
 .head.renaming .fold { display: none; }
@@ -904,14 +922,16 @@ outline: none;
   font-family: inherit;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   touch-action: manipulation;
-  transition: filter var(--t-state) var(--ease), transform var(--t-state) var(--ease), box-shadow var(--t-state) var(--ease);
+  transition: box-shadow var(--t-state) var(--ease);
 }
+/* A pressed picture darkens by a shade over it: a filter on every tile would cost a drawing each. */
+.shot::before, .more-tile::before { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; transition: background-color var(--t-state) var(--ease); }
 .shot img, .shot video, .more-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .shot:focus-visible, .more-tile:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; z-index: 1; }
 @media (hover: hover) and (pointer: fine) {
   .shot:hover, .more-tile:hover { filter: brightness(1.08); box-shadow: var(--card-shadow); }
 }
-.shot:active, .more-tile:active { filter: brightness(.85); transition-duration: var(--t-press); }
+.shot:active::before, .more-tile:active::before { background-color: rgba(0,0,0,.15); transition-duration: var(--t-press); }
 
 /* Past two rows a batch hides the rest behind one "+N" tile, drawn over the next picture. */
 .grid > .shot.over { display: none; }
@@ -972,7 +992,7 @@ outline: none;
   margin: 0; padding: 24px 16px; min-height: min(46vh, 380px); text-align: center;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   font-size: 16px; font-weight: 500; color: var(--soft);
-  animation: vfade var(--t-state) var(--ease);
+  opacity: var(--show); animation: vfade var(--t-state) var(--ease);
 }
 .empty::before {
   content: ''; width: 44px; height: 44px; margin-bottom: 12px; background: var(--soft); opacity: .75;
@@ -1036,7 +1056,7 @@ footer { align-items: center; }
   position: relative; flex: none; height: 36px; padding: 0 14px; border-radius: var(--r-pill);
   font-family: inherit; font-size: 14px; font-weight: 600; color: var(--amber-ink);
   background: var(--tint); border: 0;
-  cursor: pointer; touch-action: manipulation; transition: background var(--t-state) var(--ease), opacity var(--t-state) var(--ease);
+  cursor: pointer; touch-action: manipulation; transition: background var(--t-state) var(--ease);
 }
 .bin-put::before { content: ''; position: absolute; inset: -4px 0; }   /* 44 to the finger */
 .bin-put:active { background: var(--tint-press); transition-duration: var(--t-press); }
@@ -1064,12 +1084,16 @@ footer { align-items: center; }
     calc(14px + env(safe-area-inset-right))
     var(--tools)
     calc(14px + env(safe-area-inset-left));
-  animation: vfade var(--t-state) var(--ease);
+  will-change: opacity;
+  animation: dim-in var(--t-state) var(--ease);
 }
 .viewer[hidden] { display: none; }
-.viewer.closing { animation: vout var(--t-out) var(--ease-out) forwards; pointer-events: none; }
-@keyframes vfade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes vout { to { opacity: 0; } }
+.viewer.closing { animation: dim-out var(--t-out) var(--ease-out) forwards; pointer-events: none; }
+@keyframes vfade { from { --show: 0; } }
+@keyframes vout { to { --show: 0; } }
+/* For the two that have a drawing of their own. */
+@keyframes dim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dim-out { to { opacity: 0; } }
 
 /* The signature: the picture lights the room it is being looked at in. */
 .viewer-glow {
@@ -1077,7 +1101,7 @@ footer { align-items: center; }
   background-position: center; background-size: cover;
   filter: blur(64px) saturate(190%);
   transform: scale(1.3);
-  opacity: .34;
+  opacity: .34; will-change: opacity;
 }
 .viewer-bar, .viewer-nav, .viewer-stage { position: relative; z-index: 1; }
 
@@ -1140,11 +1164,11 @@ footer { align-items: center; }
   height: 44px; padding: 0 22px; border-radius: var(--r-pill); border: 0;
   font-family: inherit; font-size: 16px; font-weight: 600; text-decoration: none;
   color: var(--on-primary); background: var(--primary);
-  cursor: pointer; touch-action: manipulation; transition: filter var(--t-state) var(--ease);
+  cursor: pointer; touch-action: manipulation; filter: brightness(var(--bright)); transition: --bright var(--t-state) var(--ease);
 }
 .viewer-btn:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
-@media (hover: hover) and (pointer: fine) { .viewer-btn:hover { filter: brightness(1.08); } }
-.viewer-btn:active { filter: brightness(.9); transition-duration: var(--t-press); }
+@media (hover: hover) and (pointer: fine) { .viewer-btn:hover { --bright: 1.08; } }
+.viewer-btn:active { --bright: .9; transition-duration: var(--t-press); }
 
 .viewer-nav {
   position: absolute; top: calc(var(--bar) + (100% - var(--bar) - var(--tools)) / 2);
@@ -1182,6 +1206,7 @@ footer { align-items: center; }
   display: flex; align-items: center; justify-content: center;
   /* One finger is the viewer's (swipes); two stay the browser's, to pinch a document up. */
   touch-action: pinch-zoom;
+  will-change: transform, opacity;
   transition: transform var(--t-move) var(--ease), opacity var(--t-state) var(--ease);
 }
 /* The picture that was there, on its way out as the next one arrives. */
@@ -1224,10 +1249,10 @@ footer { align-items: center; }
   .go:focus-visible,
   .go:active,
   .shot:focus-visible,
-  .shot:active { transform: none; }
+  .shot:active { --shrink: 1; }
   @media (hover: hover) and (pointer: fine) {
       .go:hover,
-      .shot:hover { transform: none; }
+      .shot:hover { --shrink: 1; }
   }
 }
 
@@ -1302,6 +1327,7 @@ html { --z: 1; }   /* not :root, which would outrank the html rules below that s
   #page { container-type: size; }
   .left {
     position: sticky; top: 0; display: flex; flex-direction: column; gap: clamp(12px, 1.6vw, 18px);
+    z-index: 1;   /* drawn after the library: drawn before it, it cut the library's buttons into drawings of their own */
     min-height: min(700px, 100cqh);
   }
   .left .panel.add { flex: 1; display: flex; flex-direction: column; }
@@ -1355,10 +1381,9 @@ html { --z: 1; }   /* not :root, which would outrank the html rules below that s
   }
   .tools #search, #sort, .pick-btn { background-color: var(--raised); }
   .add-fab {
-    bottom: var(--edge-b); transform: none; height: 60px; min-width: 0; padding: 0 4px; border-radius: 50%;
+    bottom: var(--edge-b); translate: none; height: 60px; min-width: 0; padding: 0 4px; border-radius: 50%;
     flex-direction: column; gap: 1px; font-size: 12px; line-height: 1.1; text-align: center;
   }
-  .add-fab:active { transform: scale(.96); }
   .pick-btn { bottom: calc(var(--edge-b) + 68px); padding: 0; font-size: 14px; }
   #sort {
     bottom: calc(var(--edge-b) + 124px); padding: 0; color: transparent; background-position: center; background-size: 22px 22px;
@@ -1373,14 +1398,14 @@ html { --z: 1; }   /* not :root, which would outrank the html rules below that s
   /* Typed in, or still filtering: the field, beside the name. */
   .tools #search:focus, .tools #search:not(:placeholder-shown) {
     top: 3px; bottom: auto; left: calc(var(--edge-l) + 92px); right: var(--past-rail); width: auto; height: 44px;
-    padding: 0 14px 0 42px; background-position: 15px center; background-size: 18px 18px; cursor: text; animation: vfade var(--t-state) var(--ease);
+    padding: 0 14px 0 42px; background-position: 15px center; background-size: 18px 18px; cursor: text; opacity: var(--show); animation: vfade var(--t-state) var(--ease);
   }
   .tools #search:focus::placeholder { color: var(--soft); }
 
   /* Picking files: Move takes Add's place, the cross Select's; the count stands in the top row. */
   .pickbar { display: contents; }
   .pickbar[hidden] { display: none; }
-  .pickbar > * { animation: vfade var(--t-state) var(--ease); }
+  .pickbar > * { opacity: var(--show); animation: vfade var(--t-state) var(--ease); }
   .pickbar.out > * { animation: vout var(--t-out) var(--ease-out) forwards; }
   .picking .pick-btn { opacity: 0; pointer-events: none; }
   .pick-off { bottom: calc(var(--edge-b) + 68px); background: var(--raised); }
@@ -1388,8 +1413,7 @@ html { --z: 1; }   /* not :root, which would outrank the html rules below that s
   .pick-move:disabled { color: var(--soft); background: var(--raised); }
   .pick-count { position: fixed; z-index: 4; top: 0; right: var(--past-rail); line-height: 44px; text-align: right; }
 
-  .toast { left: auto; right: var(--past-rail); bottom: var(--edge-b); max-width: calc(100% - var(--past-rail) - var(--edge-l)); transform: translate(0, 8px); }
-  .toast.show { transform: none; }
+  .toast { left: auto; right: var(--past-rail); bottom: var(--edge-b); max-width: calc(100% - var(--past-rail) - var(--edge-l)); transform: none; }
   .signedout { left: auto; right: var(--edge-r); bottom: var(--edge-b); margin: 0; max-width: 440px; }
 
   /* Sheets: a panel on the right edge (osmosis-sheet.js), its cross in the lower corner. */
